@@ -1808,6 +1808,50 @@
     return 'polygon(' + upper.concat(lower).join(', ') + ')';
   }
 
+  /* Celular: os botões flutuantes somem quando ficariam em cima de um controle importante
+     (enviar do formulário, campo do chat, moldura do sandbox) ou com o teclado aberto. */
+  const WA_COVER_TARGETS = '.btn-contact-send, .iamigo-composer, .csb-palco';
+  let floatingCoverBound = false;
+
+  function applyCoverHideForButton(btnEl, isNarrow, aeIsInput) {
+    if (!btnEl || !btnEl.isConnected) return false;
+    let hide = false;
+    if (isNarrow) {
+      if (aeIsInput) {
+        hide = true;
+      } else {
+        const b = btnEl.getBoundingClientRect();
+        document.querySelectorAll(WA_COVER_TARGETS).forEach(function (el) {
+          const r = el.getBoundingClientRect();
+          if (r.height > 0 && r.bottom > b.top - 8 && r.top < b.bottom + 8) hide = true;
+        });
+      }
+    }
+    btnEl.classList.toggle('is-cover-hidden', hide);
+    return hide;
+  }
+
+  function updateFloatingCover() {
+    const isNarrow = Boolean(window.matchMedia && window.matchMedia('(max-width: 767px)').matches);
+    const ae = document.activeElement;
+    const aeIsInput = Boolean(ae && ae.matches && ae.matches('input, textarea, select'));
+
+    applyCoverHideForButton(waButtonEl, isNarrow, aeIsInput);
+    const iaHidden = applyCoverHideForButton(iaButtonEl, isNarrow, aeIsInput);
+    if (iaCalloutEl && iaCalloutEl.isConnected) {
+      iaCalloutEl.classList.toggle('is-cover-hidden', iaHidden);
+    }
+  }
+
+  if (!floatingCoverBound) {
+    floatingCoverBound = true;
+    window.addEventListener('scroll', updateFloatingCover, { passive: true, capture: true });
+    window.addEventListener('resize', updateFloatingCover);
+    document.addEventListener('focusin', updateFloatingCover);
+    document.addEventListener('focusout', function () { setTimeout(updateFloatingCover, 50); });
+    setInterval(updateFloatingCover, 800);
+  }
+
   function updateAllAdaptiveButtons() {
     const navOpen = isNavOpen();
 

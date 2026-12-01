@@ -194,14 +194,17 @@ main.nav-active ~ .floating-whatsapp-btn,
 .nav-active .floating-whatsapp-btn,
 body.nav-active .floating-whatsapp-btn,
 .floating-whatsapp-btn.is-nav-hidden,
+.floating-whatsapp-btn.is-cover-hidden,
 main.nav-active ~ .floating-iamigo-btn,
 .nav-active .floating-iamigo-btn,
 body.nav-active .floating-iamigo-btn,
 .floating-iamigo-btn.is-nav-hidden,
+.floating-iamigo-btn.is-cover-hidden,
 main.nav-active ~ .iamigo-callout,
 .nav-active .iamigo-callout,
 body.nav-active .iamigo-callout,
-.iamigo-callout.is-nav-hidden {
+.iamigo-callout.is-nav-hidden,
+.iamigo-callout.is-cover-hidden {
    opacity: 0;
    transform: scale(0.84);
    pointer-events: none;

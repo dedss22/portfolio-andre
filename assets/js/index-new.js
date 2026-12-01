@@ -647,6 +647,14 @@ function initHamburgerNav() {
     
   // Open/close navigation when clicked .btn-hamburger
 
+  // Acessibilidade: o menu é um <div>; vira botão para teclado e leitor de tela (visual igual).
+  function syncMenuA11y() { $('.btn-hamburger .btn-click, .btn-menu .btn-click').attr('aria-expanded', $('main').hasClass('nav-active') ? 'true' : 'false'); }
+  $(document).ready(function(){
+    $('.btn-hamburger .btn-click, .btn-menu .btn-click').attr({ role: 'button', tabindex: 0, 'aria-label': 'Menu' })
+      .off('keydown.hamburger').on('keydown.hamburger', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(this).closest('.btn-hamburger, .btn-menu').trigger('click'); } });
+    $('.btn-hamburger, .btn-menu').off('click.hamburgerA11y').on('click.hamburgerA11y', function () { setTimeout(syncMenuA11y, 0); });
+    syncMenuA11y();
+  });
   $(document).ready(function(){
     $(".btn-hamburger, .btn-menu").off('click.hamburger').on('click.hamburger', function(){
       if ($(".btn-hamburger, .btn-menu").hasClass('active')) {
@@ -1094,7 +1102,8 @@ function initScrollLetters() {
     const tl = gsap.timeline({
             repeat: -1,
             onReverseComplete() { 
-              this.totalTime(this.rawTime() + this.duration() * 10); // otherwise when the playhead gets back to the beginning, it'd stop. So push the playhead forward 10 iterations (it could be any number)
+              // duração 0 (sem elementos) faria este callback se chamar sem fim: RangeError
+              if (this.duration() > 0) this.totalTime(this.rawTime() + this.duration() * 10); // otherwise when the playhead gets back to the beginning, it'd stop. So push the playhead forward 10 iterations (it could be any number)
             }
           }), 
           elements = gsap.utils.toArray(targets),
@@ -1104,6 +1113,7 @@ function initScrollLetters() {
             return clone;
           }),
           positionClones = () => elements.forEach((el, i) => gsap.set(clones[i], {position: "absolute", overwrite: false, top: el.offsetTop, left: el.offsetLeft + (reverse ? -el.offsetWidth : el.offsetWidth)}));
+    if (!elements.length) { tl.kill(); return gsap.timeline({ paused: true }); } // página sem o letreiro
     positionClones();
     elements.forEach((el, i) => tl.to([el, clones[i]], {xPercent: reverse ? 100 : -100, ...vars}, 0));
     window.addEventListener("resize", () => {

@@ -782,3 +782,13 @@
     animation: none !important;
   }
 }
+
+/* Mobile first */
+@media (max-width: 380px) {
+  .iamigo-chat-header { flex-wrap: wrap; }
+  .iamigo-header-actions { margin-left: auto; }
+}
+/* 16 px evita o zoom automático do iOS ao tocar no campo (antes 14,7 px). */
+@media (max-width: 720px) {
+  .iamigo-input { font-size: 16px; }
+}
