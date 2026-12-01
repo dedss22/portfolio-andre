@@ -253,6 +253,7 @@ main.touch .main-wrap {
    right: 0;
    top: 0;
    height: 100vh;
+   height: 100dvh; /* celular: altura visível real, sem a barra do navegador */
    background: var(--color-dark);
    z-index: 100;
    transform: translate(calc(100% + 6vw),0) rotate(0.001deg);
@@ -3587,3 +3588,26 @@ main.touch .case-intro-image .btn-wrap {
    margin-right: 0;
 }
 
+/* ------------------------- Mobile first: ajustes só para telas pequenas e toque ------------------------- */
+/* "Vamos trabalhar juntos" (rodapé) estourava a borda até 390 px: a fonte só encolhe onde não cabe. */
+@media screen and (max-width: 420px) {
+   .footer h2 { font-size: min(calc(clamp(3.25em, 7vw, 8em) * .875), 11vw); }
+}
+/* Menu em paisagem (tela baixa): o conteúdo passava da altura e não rolava. */
+@media screen and (max-height: 500px) {
+   .fixed-nav-inner { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+}
+/* 320 px: o botão redondo "Como posso ajudar" encostava no parágrafo da home. */
+@media screen and (max-width: 360px) {
+   .home-intro .flex-col:nth-child(2) p { margin-bottom: calc(var(--section-padding) * .66 + 1.5rem); }
+}
+/* Toque: área de toque de ~44 px no seletor de idioma e nos links sociais, sem mudar o visual. */
+@media (pointer: coarse) {
+   .lang-switch { position: relative; }
+   .lang-switch::after { content: ""; position: absolute; inset: -13px -4px; }
+}
+
+/* Menu aberto (celular/tablet): o seletor PT | EN ficava deslocado 20 px para a direita e colado em "Contato";
+   agora alinha com os links e ganha respiro, no mesmo estilo de pílula. */
+.fixed-nav .lang-switcher-wrap { margin-left: 12px; margin-top: 1.4em; }
+.fixed-nav .lang-btn { font-size: 13px; padding: 6px 12px; }

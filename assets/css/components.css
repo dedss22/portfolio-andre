@@ -193,7 +193,8 @@
 main.nav-active ~ .floating-whatsapp-btn,
 .nav-active .floating-whatsapp-btn,
 body.nav-active .floating-whatsapp-btn,
-.floating-whatsapp-btn.is-nav-hidden {
+.floating-whatsapp-btn.is-nav-hidden,
+.floating-whatsapp-btn.is-cover-hidden {
    opacity: 0;
    transform: scale(0.84);
    pointer-events: none;

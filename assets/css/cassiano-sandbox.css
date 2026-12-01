@@ -144,3 +144,15 @@
 .csb-carregando[hidden] { display: none; }
 .csb-fig-btn { padding: 0 !important; margin: 0 !important; border-radius: 0 !important; }
 .csb-fig-btn picture { display: block; }
+
+/* Mobile first */
+@media (pointer: coarse) {
+  .csb-bar-btn { min-height: 44px; }
+}
+/* A moldura não passa da altura visível da tela (evita rolagem dupla página x painel). */
+@media (max-width: 860px) {
+  .csb-palco { height: min(680px, calc(100vh - 24px)); height: min(680px, calc(100svh - 24px)); }
+}
+@media (max-width: 560px) {
+  .csb-palco { height: min(620px, calc(100vh - 24px)); height: min(620px, calc(100svh - 24px)); }
+}
