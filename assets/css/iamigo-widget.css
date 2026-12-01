@@ -35,18 +35,12 @@
 .iamigo-widget-dialog {
   position: fixed;
   right: clamp(18px, 2.5vw, 28px);
-  bottom: calc(
-    clamp(18px, 2.5vw, 28px) +
-    clamp(44px, 3.4vw, 52px) +
-    clamp(10px, 1.1vw, 14px) +
-    clamp(44px, 3.4vw, 52px) +
-    12px
-  );
+  bottom: calc(clamp(18px, 2.5vw, 28px) + clamp(44px, 3.4vw, 52px) + 12px);
   width: min(400px, calc(100vw - 36px));
-  height: min(560px, calc(100vh - 176px));
-  height: min(560px, calc(100dvh - 176px));
+  height: min(560px, calc(100vh - 120px));
+  height: min(560px, calc(100dvh - 120px));
   min-height: 300px;
-  max-height: calc(100dvh - 140px);
+  max-height: calc(100dvh - 120px);
   display: flex;
   flex-direction: column;
   border-radius: 20px;

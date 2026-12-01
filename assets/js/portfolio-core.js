@@ -294,7 +294,7 @@
       ia_fab_aria_open: 'Abrir chat com a I.Amigo',
       ia_fab_aria_close: 'Fechar chat da I.Amigo',
       ia_fab_title: 'Conversar com a I.Amigo',
-      ia_callout_text: 'Oi! Sou a I.Amigo :) Vamos bater um papo?',
+      ia_callout_text: 'Oi! Sou a I.Amigo :) Bora papear?',
       ia_callout_close: 'Fechar convite',
 
       // 404 page
@@ -1472,20 +1472,6 @@
   /* ------------------------------------------------------------------------
      Floating Adaptive Buttons (Dual-Layer Pixel-Exact Clip Mask)
      ------------------------------------------------------------------------ */
-  const WA_SVG_PATH =
-    'M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16' +
-    'l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326z' +
-    'M7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505' +
-    'c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66' +
-    'c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646' +
-    '-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05' +
-    '-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403' +
-    '.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347' +
-    '-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007' +
-    'a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049' +
-    'c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08' +
-    '.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232';
-
   const DARK_BG_SELECTOR =
     '.theme-dark, .home-header, .hero-navy-section, #about-navy-theme .about-header, ' +
     '#about-navy-theme .about-image, .about-header, .about-image, .line-globe, ' +
@@ -1496,13 +1482,12 @@
   const IAMIGO_CALLOUT_KEY = 'iamigo_callout_seen_v1';
   const IAMIGO_WIDGET_OPEN_KEY = 'iamigo_widget_open_v1';
   const FLOATING_STACK_IGNORE_SELECTOR =
-    '.floating-whatsapp-btn, .floating-iamigo-btn, .iamigo-callout, .iamigo-widget-root';
+    '.floating-iamigo-btn, .iamigo-callout, .iamigo-widget-root';
 
   const adaptiveButtons = [];
   let adaptiveRafId = null;
   let floatingGlobalHooksBound = false;
 
-  let waButtonEl = null;
   let iaButtonEl = null;
   let iaCalloutEl = null;
   let iaCalloutTimerId = null;
@@ -1525,43 +1510,35 @@
     });
   }
 
-  function createWaSvgElement() {
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('viewBox', '0 0 16 16');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
-    const path = document.createElementNS(svgNS, 'path');
-    path.setAttribute('fill', 'currentColor');
-    path.setAttribute('d', WA_SVG_PATH);
-    svg.appendChild(path);
-    return svg;
-  }
-
   function getCleanWhatsAppNumber() {
     return String(WHATSAPP_NUMBER || '').replace(/\D/g, '');
   }
 
   function syncWhatsAppButtonAttrs() {
-    if (!waButtonEl) return;
+    const socialLinks = document.querySelectorAll('a[data-wa-social="true"]');
+    if (!socialLinks || !socialLinks.length) return;
     const t = DICT[currentLang] || DICT.pt;
     const cleanNum = getCleanWhatsAppNumber();
+    const encodedMsg = cleanNum ? encodeURIComponent(t.wa_prefill) : '';
+    const targetHref = cleanNum
+      ? ('https://wa.me/' + cleanNum + '?text=' + encodedMsg)
+      : 'contact.html#whatsapp';
 
-    waButtonEl.setAttribute('aria-label', t.wa_aria);
-    waButtonEl.setAttribute('title', t.wa_title);
+    socialLinks.forEach(function (linkEl) {
+      linkEl.setAttribute('aria-label', t.wa_aria);
+      linkEl.setAttribute('title', t.wa_title);
+      linkEl.setAttribute('href', targetHref);
 
-    if (cleanNum) {
-      const encodedMsg = encodeURIComponent(t.wa_prefill);
-      waButtonEl.setAttribute('href', 'https://wa.me/' + cleanNum + '?text=' + encodedMsg);
-      waButtonEl.setAttribute('target', '_blank');
-      waButtonEl.setAttribute('rel', 'noopener noreferrer');
-      waButtonEl.removeAttribute('data-wa-pending');
-    } else {
-      waButtonEl.setAttribute('href', 'contact.html#whatsapp');
-      waButtonEl.setAttribute('data-wa-pending', 'true');
-      waButtonEl.removeAttribute('target');
-      waButtonEl.removeAttribute('rel');
-    }
+      if (cleanNum) {
+        linkEl.setAttribute('target', '_blank');
+        linkEl.setAttribute('rel', 'noopener noreferrer');
+        linkEl.removeAttribute('data-wa-pending');
+      } else {
+        linkEl.setAttribute('data-wa-pending', 'true');
+        linkEl.removeAttribute('target');
+        linkEl.removeAttribute('rel');
+      }
+    });
   }
 
   function parseRgbaColor(colorStr) {
@@ -1836,7 +1813,6 @@
     const ae = document.activeElement;
     const aeIsInput = Boolean(ae && ae.matches && ae.matches('input, textarea, select'));
 
-    applyCoverHideForButton(waButtonEl, isNarrow, aeIsInput);
     const iaHidden = applyCoverHideForButton(iaButtonEl, isNarrow, aeIsInput);
     if (iaCalloutEl && iaCalloutEl.isConnected) {
       iaCalloutEl.classList.toggle('is-cover-hidden', iaHidden);
@@ -1948,69 +1924,10 @@
 
   function initFloatingWhatsApp() {
     const existing = document.getElementById('floating-whatsapp-btn');
-    if (existing) {
-      waButtonEl = existing;
-      const existingLayers = existing.querySelector('.floating-whatsapp-layers');
-      const existingWhite = existing.querySelector('.floating-whatsapp-layer-white');
-      registerAdaptiveFloatingButton(existing, existingLayers, existingWhite);
-      syncWhatsAppButtonAttrs();
-      bindFloatingGlobalListeners();
-      bindLocomotiveScrollForFloating();
-      scheduleAdaptiveUpdate();
-      return;
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
     }
-
-    if (!document.body) return;
-
-    const btn = document.createElement('a');
-    btn.id = 'floating-whatsapp-btn';
-    btn.className = 'floating-whatsapp-btn';
-    btn.setAttribute('data-barba-prevent', '');
-
-    const layers = document.createElement('span');
-    layers.className = 'floating-whatsapp-layers';
-    layers.setAttribute('aria-hidden', 'true');
-
-    const navyLayer = document.createElement('span');
-    navyLayer.className = 'floating-whatsapp-layer floating-whatsapp-layer-navy';
-    navyLayer.appendChild(createWaSvgElement());
-
-    const whiteLayer = document.createElement('span');
-    whiteLayer.className = 'floating-whatsapp-layer floating-whatsapp-layer-white';
-    whiteLayer.appendChild(createWaSvgElement());
-
-    layers.appendChild(navyLayer);
-    layers.appendChild(whiteLayer);
-    btn.appendChild(layers);
-    document.body.appendChild(btn);
-
-    btn.addEventListener('click', function (e) {
-      if (btn.getAttribute('data-wa-pending') === 'true' && detectPageKey() === 'contact') {
-        e.preventDefault();
-        const nameField = document.getElementById('form-name') || document.querySelector('.contact-header [name="name"]');
-        const formEl = document.getElementById('contact-form') || document.querySelector('.contact-header form');
-        if (typeof scroll !== 'undefined' && scroll && typeof scroll.scrollTo === 'function' && formEl) {
-          scroll.scrollTo(formEl, { offset: -100 });
-        } else if (formEl && typeof formEl.scrollIntoView === 'function') {
-          formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-        if (nameField) {
-          setTimeout(function () { focusFieldSafely(nameField); }, 250);
-        }
-      }
-    });
-
-    btn.addEventListener('mouseenter', scheduleAdaptiveUpdate);
-    btn.addEventListener('mouseleave', scheduleAdaptiveUpdate);
-    btn.addEventListener('transitionend', scheduleAdaptiveUpdate);
-
-    waButtonEl = btn;
-    registerAdaptiveFloatingButton(btn, layers, whiteLayer);
-
     syncWhatsAppButtonAttrs();
-    bindFloatingGlobalListeners();
-    bindLocomotiveScrollForFloating();
-    updateAllAdaptiveButtons();
   }
 
   /* ------------------------------------------------------------------------
