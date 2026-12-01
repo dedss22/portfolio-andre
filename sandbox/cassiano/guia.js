@@ -81,6 +81,7 @@
       if (cel) l.push({ id: 'planilha-cel', etapa: 'planilha', el: cel, texto: 'Na planilha do dono, a <strong>sua pré-reserva</strong> aparece em amarelo.' });
       l.push({ id: 'planilha-baixar', etapa: 'planilha', el: q('#pl-baixar'), texto: 'Clique em <strong>Baixar .xlsx</strong> para abrir a mesma planilha no Excel.' });
     }
+    if (!passo && !/planilha\.html$/.test(caminho)) return [];   // ciclo completo: sem balões de passo (o "Me guie" continua)
     var v = vistos();
     return l.filter(function (x) { return x && !v[x.id]; });
   }
@@ -119,6 +120,7 @@
       ac.appendChild(botao('Pular guia', '', function () { ss(K_OFF, '1'); fechar(); }));
       balao.appendChild(et); balao.appendChild(tx); balao.appendChild(ac);
       if (it.el && visivel(it.el)) rolarDentro(it.el);
+      if (EMB) { try { window.parent.postMessage({ tipo: 'cassiano-sandbox:foco' }, location.origin); } catch (e) { /* sem moldura */ } }
     }
     if (alvo !== it.el) { limparAlvo(); if (it.el) { alvo = it.el; alvo.classList.add('gui-alvo'); if (getComputedStyle(alvo).position === 'static') alvo.classList.add('gui-alvo-rel'); } }
     balao.hidden = false;
@@ -233,11 +235,15 @@
 
   // ---------------------------------------------------------------- agenda: abrir no período da pré-reserva
   var agendaAjustada = false;
+  // se a pessoa já mexeu no período (ou clicou numa faixa), o guia não mexe mais: evita redesenhar a agenda no meio do clique
+  document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('[data-atalho], .ag-faixa, input[type=date]')) agendaAjustada = true; }, true);
+  var inicioPagina = Date.now();
   function ultimaPreReserva() {
     try { var l = (S.carregar().reservas || []).filter(function (r) { return r.estado === 'pre_reserva' && r.origem === 'site'; }); return l.length ? l[l.length - 1] : null; } catch (e) { return null; }
   }
   function ajustarAgenda() {
     if (agendaAjustada || !/admin\/calendario\.html$/.test(caminho)) return;
+    if (Date.now() - inicioPagina > 4000) { agendaAjustada = true; return; }   // só logo ao abrir a agenda
     var r = ultimaPreReserva(), mes = q('[data-atalho="mes"]');
     if (!r || !mes) return;
     agendaAjustada = true;

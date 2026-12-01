@@ -420,3 +420,15 @@ body.nav-active .iamigo-callout,
       transform: none;
    }
 }
+
+/* O estado visível do balão da I.Amigo (.is-visible) vinha depois das regras de esconder e as anulava:
+   com o menu aberto ou cobrindo um botão no celular, o balão continuava na tela e bloqueava cliques. */
+.iamigo-callout.is-visible.is-cover-hidden,
+.iamigo-callout.is-visible.is-nav-hidden,
+main.nav-active ~ .iamigo-callout.is-visible,
+.nav-active .iamigo-callout.is-visible,
+body.nav-active .iamigo-callout.is-visible {
+   opacity: 0;
+   transform: scale(0.84);
+   pointer-events: none;
+}
