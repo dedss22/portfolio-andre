@@ -47,6 +47,10 @@
       pt: 'I.Amigo — Sua I.A Amiga! | André Carvalho',
       en: 'I.Amigo — Your Friendly A.I! | André Carvalho'
     },
+    ichess: {
+      pt: 'i.chess — Xadrez gratuito com a I.Amigo | André Carvalho',
+      en: 'i.chess — Free Chess with I.Amigo | André Carvalho'
+    },
     notfound: {
       pt: 'Página não encontrada — André Carvalho',
       en: 'Page not found — André Carvalho'
@@ -67,6 +71,7 @@
       contact: 'Contato',
       nav_compras: 'Compras — Paralelo 17',
       nav_iamigo: 'I.Amigo',
+      nav_ichess: 'i.chess',
       nav_success: 'Sucesso',
       nav_archive: 'Arquivo',
       nav_error: 'Erro',
@@ -93,6 +98,7 @@
       cassiano_subtitle_home: 'Plataforma imobiliária + painel administrativo',
       compras_subtitle_home: 'Paralelo 17 (Concierge) • Da dor real e desenho do fluxo ao sistema',
       iamigo_subtitle_home: 'Chat com I.A amigável • Groq AI + Cloudflare Worker',
+      ichess_subtitle_home: 'Xadrez gratuito com Stockfish WASM + Coach I.Amigo',
       view_project: 'Ver projeto',
       view_all_work: 'Ver todos os projetos',
       view_all_projects: 'Ver todos os projetos',
@@ -220,6 +226,45 @@
       iamigo_title: 'I.Amigo — Sua I.A Amiga!',
       iamigo_location: 'Web • Cloudflare Worker & Groq',
       iamigo_services: 'IA Conversacional & Web App',
+      ichess_title: 'i.chess — Xadrez gratuito com a I.Amigo',
+      ichess_location: 'Web • GitHub Pages & Cloudflare Worker',
+      ichess_services: 'Web App, WASM & IA Coach',
+      ichess_eyebrow: 'Projeto Paralelo • 100% Gratuito',
+      ichess_page_heading: 'i.chess — Xadrez gratuito com a I.Amigo',
+      ichess_hero_sub: 'Jogue contra 3 níveis do Stockfish 19 WASM rodando direto no navegador, peça a melhor jogada a qualquer momento e receba explicações táticas da I.Amigo — sem cadastro, anúncios ou paywall.',
+      ichess_pill_coach: 'Coach IA (Worker POST /chess)',
+      ichess_pill_free: '100% gratuito',
+      ichess_btn_fullscreen: 'Abrir em tela cheia ↗',
+      ichess_btn_repo: 'Repositório GitHub ↗',
+      ichess_embed_note: 'Dica: o seletor PT | EN do portfólio sincroniza o idioma do tabuleiro ao vivo sem reiniciar sua partida.',
+      ichess_sec1_label: '01 • Experiência & Motor no Navegador',
+      ichess_sec1_title: '100% gratuito, completo e rodando no seu próprio dispositivo',
+      ichess_sec1_intro: 'O i.chess une um motor de xadrez de alto nível em WebAssembly com uma interface leve e didática — pensada para jogar, treinar aberturas e entender cada erro tático sem atrito.',
+      ichess_c1_num: '01 / ACESSO LIVRE',
+      ichess_c1_title: '100% gratuito e completo',
+      ichess_c1_desc: 'Todas as funções liberadas desde o primeiro lance: três níveis (~600, ~1200 e ~1800+), barra de avaliação em tempo real, histórico SAN, navegação de análise (|< < > >|), promoção de peão e sons sintetizados via Web Audio.',
+      ichess_c2_num: '02 / MOTOR WASM',
+      ichess_c2_title: 'Stockfish 19 WASM (lite-single)',
+      ichess_c2_desc: 'Executa o Stockfish 19 em Web Worker com o build single-thread lite-single, 100% compatível com GitHub Pages sem depender de SharedArrayBuffer ou headers COOP/COEP — com fallback automático para stockfish-19-asm.js.',
+      ichess_c3_num: '03 / TABULEIRO & REGRAS',
+      ichess_c3_title: 'chess.js + Chessground',
+      ichess_c3_desc: 'Validação estrita de lances legais, roque, en passant, empates e FEN/SAN via chess.js, combinada ao tabuleiro Chessground com clique-para-mover, arraste fluido, setas SVG e dock na zona do polegar no celular.',
+      ichess_sec2_label: '02 • Coach I.Amigo & Resiliência',
+      ichess_sec2_title: 'Dicas táticas na borda e fallback inteligente em qualquer cenário',
+      ichess_sec2_intro: 'O Stockfish calcula a matemática exata da posição; o Cloudflare Worker da I.Amigo transforma linhas UCI, ameaças e centipawns em orientação clara — sem expor chaves e sem travar quando a rede oscila.',
+      ichess_c4_num: '04 / MODO DICAS & MELHOR LANCE',
+      ichess_c4_title: 'Worker da I.Amigo (POST /chess)',
+      ichess_c4_desc: 'No Modo Dicas ou ao tocar em “Qual o melhor lance?”, o cliente envia FEN, lances SAN e linha principal do Stockfish para POST /chess no Cloudflare Worker da I.Amigo, desenhando setas SVG no tabuleiro e explicando o porquê tático.',
+      ichess_c5_num: '05 / CONTINUIDADE OFFLINE / 429',
+      ichess_c5_title: 'Fallback tático determinístico',
+      ichess_c5_desc: 'Se a API gratuita atingir o limite (HTTP 429) ou o visitante estiver offline, o Coach entra em modo local/soninho e gera explicações táticas determinísticas com chess.js (capturas, xeques, centro e linhas SAN), mantendo setas e dicas ativas.',
+      ichess_c6_num: '06 / ARQUITETURA ENXUTA',
+      ichess_c6_title: 'Vanilla ES Modules & Sync PT | EN',
+      ichess_c6_desc: 'Zero bundler pesado: HTML, CSS e ES Modules puros publicados no GitHub Pages. No portfólio, o iframe sincroniza ?lang= e recebe postMessage (ichess:setLang) para alternar PT e EN em tempo real.',
+      ichess_repo_link: 'Ver código-fonte no GitHub (dedss22/i-chess) ↗',
+      ichess_cta_label: '03 • Próximo Passo',
+      ichess_cta_title: 'Quer construir uma aplicação interativa, IA na borda ou ferramenta sob medida?',
+      ichess_cta_desc: 'Desenvolvo aplicações web rápidas, integrações seguras com Workers e experiências digitais completas do zero à produção.',
 
       // About
       about_hero_1: 'Resolvendo gargalos digitais',
@@ -324,6 +369,7 @@
       contact: 'Contact',
       nav_compras: 'Purchasing — Paralelo 17',
       nav_iamigo: 'I.Amigo',
+      nav_ichess: 'i.chess',
       nav_success: 'Success',
       nav_archive: 'Archive',
       nav_error: 'Error',
@@ -350,6 +396,7 @@
       cassiano_subtitle_home: 'Real estate platform + admin panel',
       compras_subtitle_home: 'Paralelo 17 (Concierge) • Workflow design to production system',
       iamigo_subtitle_home: 'Friendly A.I chat • Groq AI + Cloudflare Worker',
+      ichess_subtitle_home: 'Free chess with Stockfish WASM + I.Amigo Coach',
       view_project: 'View project',
       view_all_work: 'View all work',
       view_all_projects: 'View all work',
@@ -477,6 +524,45 @@
       iamigo_title: 'I.Amigo — Your Friendly A.I!',
       iamigo_location: 'Web • Cloudflare Worker & Groq',
       iamigo_services: 'Conversational AI & Web App',
+      ichess_title: 'i.chess — Free Chess with I.Amigo',
+      ichess_location: 'Web • GitHub Pages & Cloudflare Worker',
+      ichess_services: 'Web App, WASM & AI Coach',
+      ichess_eyebrow: 'Side Project • 100% Free',
+      ichess_page_heading: 'i.chess — Free Chess with I.Amigo',
+      ichess_hero_sub: 'Play against 3 levels of Stockfish 19 WASM running right in your browser, ask for the best move anytime and get tactical coaching from I.Amigo — no sign-up, ads or paywalls.',
+      ichess_pill_coach: 'AI Coach (Worker POST /chess)',
+      ichess_pill_free: '100% free',
+      ichess_btn_fullscreen: 'Open fullscreen ↗',
+      ichess_btn_repo: 'GitHub Repository ↗',
+      ichess_embed_note: 'Tip: the portfolio PT | EN switcher syncs the chessboard language live without restarting your game.',
+      ichess_sec1_label: '01 • Experience & In-Browser Engine',
+      ichess_sec1_title: '100% free, complete and running on your own device',
+      ichess_sec1_intro: 'i.chess pairs a grandmaster-strength WebAssembly chess engine with a clean, educational UI — built for playing, practicing openings and understanding tactical mistakes with zero friction.',
+      ichess_c1_num: '01 / OPEN ACCESS',
+      ichess_c1_title: '100% free and complete',
+      ichess_c1_desc: 'Every feature unlocked from move one: three difficulty levels (~600, ~1200 and ~1800+), live evaluation bar, SAN move history, review navigation (|< < > >|), pawn promotion and synthesized Web Audio sound effects.',
+      ichess_c2_num: '02 / WASM ENGINE',
+      ichess_c2_title: 'Stockfish 19 WASM (lite-single)',
+      ichess_c2_desc: 'Runs Stockfish 19 inside a Web Worker using the single-threaded lite-single build, 100% compatible with GitHub Pages without SharedArrayBuffer or COOP/COEP headers — plus automatic fallback to stockfish-19-asm.js.',
+      ichess_c3_num: '03 / BOARD & RULES',
+      ichess_c3_title: 'chess.js + Chessground',
+      ichess_c3_desc: 'Strict legal move, castling, en passant, draw and FEN/SAN validation via chess.js, combined with Chessground for smooth click-to-move, drag-and-drop, SVG arrows and a mobile thumb-zone dock.',
+      ichess_sec2_label: '02 • I.Amigo Coach & Resilience',
+      ichess_sec2_title: 'Edge-powered tactical hints and smart fallback in every scenario',
+      ichess_sec2_intro: 'Stockfish computes the exact math of the position; I.Amigo’s Cloudflare Worker turns UCI lines, threats and centipawns into human coaching — with secrets safe at the edge and zero downtime if the network hiccups.',
+      ichess_c4_num: '04 / COACH & BEST MOVE',
+      ichess_c4_title: 'I.Amigo Worker (POST /chess)',
+      ichess_c4_desc: 'In Coach Mode or when clicking “What is the best move?”, the client sends FEN, SAN moves and Stockfish’s principal variation to POST /chess on I.Amigo’s Cloudflare Worker, drawing SVG arrows and explaining the tactical idea.',
+      ichess_c5_num: '05 / OFFLINE & 429 CONTINUITY',
+      ichess_c5_title: 'Deterministic tactical fallback',
+      ichess_c5_desc: 'If the free-tier API hits rate limits (HTTP 429) or the user goes offline, Coach transitions to resting/local mode and builds deterministic tactical explanations with chess.js (captures, checks, center control and SAN lines), keeping arrows and hints working.',
+      ichess_c6_num: '06 / LEAN ARCHITECTURE',
+      ichess_c6_title: 'Vanilla ES Modules & PT | EN Sync',
+      ichess_c6_desc: 'Zero heavy bundler: plain HTML, CSS and ES Modules hosted on GitHub Pages. Inside the portfolio, the iframe syncs ?lang= and listens to postMessage (ichess:setLang) to toggle PT and EN live.',
+      ichess_repo_link: 'View source code on GitHub (dedss22/i-chess) ↗',
+      ichess_cta_label: '03 • Next Step',
+      ichess_cta_title: 'Want to build an interactive web app, edge AI integration or custom tool?',
+      ichess_cta_desc: 'I build fast web applications, secure edge Worker integrations and end-to-end digital experiences from concept to production.',
 
       // About
       about_hero_1: 'Fixing digital bottlenecks',
@@ -596,6 +682,7 @@
     if (path.includes('cassiano-imoveis')) return 'cassiano';
     if (path.includes('gestao-de-compras')) return 'compras';
     if (path.includes('i-amigo')) return 'iamigo';
+    if (path.includes('i-chess')) return 'ichess';
     if (path.includes('work')) return 'work';
     if (path.includes('about')) return 'about';
     if (path.includes('contact')) return 'contact';
@@ -730,6 +817,7 @@
     syncWhatsAppButtonAttrs();
     syncIAmigoButtonAttrs();
     syncIAmigoCalloutText();
+    syncIChessLanguage(currentLang);
 
     try {
       window.dispatchEvent(new CustomEvent('portfolio:langchange', { detail: { lang: currentLang } }));
@@ -747,6 +835,67 @@
     }
   }
 
+  function syncIChessLanguage(lang) {
+    const targetLang = lang === 'en' ? 'en' : 'pt';
+    const targetOrigin = 'https://dedss22.github.io';
+
+    if (!window.__ichessBridgeBound) {
+      window.__ichessBridgeBound = true;
+      window.addEventListener('message', function (event) {
+        if (event.origin !== targetOrigin) return;
+        const data = event.data;
+        if (!data || typeof data !== 'object') return;
+        if (data.type === 'ichess:ready') {
+          document.querySelectorAll('iframe[data-ichess-frame="true"]').forEach(function (frame) {
+            if (frame.contentWindow && event.source === frame.contentWindow) {
+              frame._ichessLoaded = true;
+              try {
+                frame.contentWindow.postMessage({ type: 'ichess:setLang', lang: currentLang }, targetOrigin);
+              } catch (e) {}
+            }
+          });
+        }
+      });
+    }
+
+    document.querySelectorAll('a[data-ichess-fullscreen="true"]').forEach(function (link) {
+      try {
+        const u = new URL(link.getAttribute('href') || 'https://dedss22.github.io/i-chess/', targetOrigin);
+        u.searchParams.set('lang', targetLang);
+        link.setAttribute('href', u.toString());
+      } catch (e) {}
+    });
+
+    document.querySelectorAll('iframe[data-ichess-frame="true"]').forEach(function (frame) {
+      if (!frame._ichessLoadBound) {
+        frame._ichessLoadBound = true;
+        frame.addEventListener('load', function () {
+          frame._ichessLoaded = true;
+          try {
+            if (frame.contentWindow) {
+              frame.contentWindow.postMessage({ type: 'ichess:setLang', lang: currentLang }, targetOrigin);
+            }
+          } catch (e) {}
+        });
+      }
+
+      try {
+        const rawSrc = frame.getAttribute('src') || 'https://dedss22.github.io/i-chess/?lang=pt';
+        const url = new URL(rawSrc, targetOrigin);
+        if (!frame._ichessLoaded && url.searchParams.get('lang') !== targetLang) {
+          url.searchParams.set('lang', targetLang);
+          frame.setAttribute('src', url.toString());
+        }
+      } catch (e) {}
+
+      try {
+        if (frame.contentWindow) {
+          frame.contentWindow.postMessage({ type: 'ichess:setLang', lang: targetLang }, targetOrigin);
+        }
+      } catch (e) {}
+    });
+  }
+
   function syncLoadingWordForHref(href) {
     if (!href) return;
     const lower = href.toLowerCase();
@@ -754,6 +903,7 @@
     if (lower.includes('cassiano-imoveis.html')) targetPage = 'cassiano';
     else if (lower.includes('gestao-de-compras.html')) targetPage = 'compras';
     else if (lower.includes('i-amigo.html')) targetPage = 'iamigo';
+    else if (lower.includes('i-chess.html')) targetPage = 'ichess';
     else if (lower.includes('work.html')) targetPage = 'work';
     else if (lower.includes('about.html')) targetPage = 'about';
     else if (lower.includes('contact.html')) targetPage = 'contact';
@@ -2194,10 +2344,15 @@
     }, 260);
   }
 
+  function isIAmigoFloatingSuppressed() {
+    const pageKey = detectPageKey();
+    return pageKey === 'iamigo' || pageKey === 'ichess';
+  }
+
   function showIAmigoCallout() {
     iaCalloutTimerId = null;
     if (hasSeenIAmigoCallout()) return;
-    if (detectPageKey() === 'iamigo') return;
+    if (isIAmigoFloatingSuppressed()) return;
     if (isNavOpen() || isIAmigoWidgetOpenState()) return;
     if (!iaButtonEl || !iaButtonEl.isConnected || iaCalloutEl) return;
 
@@ -2261,7 +2416,7 @@
 
   function scheduleIAmigoCallout() {
     if (iaCalloutTimerId !== null || iaCalloutEl || hasSeenIAmigoCallout()) return;
-    if (detectPageKey() === 'iamigo' || isIAmigoWidgetOpenState()) return;
+    if (isIAmigoFloatingSuppressed() || isIAmigoWidgetOpenState()) return;
 
     const armTimer = function () {
       if (iaCalloutTimerId !== null || hasSeenIAmigoCallout()) return;
@@ -2276,8 +2431,12 @@
   }
 
   function initFloatingIAmigo() {
-    if (detectPageKey() === 'iamigo') {
+    if (isIAmigoFloatingSuppressed()) {
       dismissIAmigoCallout(false);
+      const existingFloating = document.getElementById('floating-iamigo-btn');
+      if (existingFloating && existingFloating.parentNode) {
+        existingFloating.parentNode.removeChild(existingFloating);
+      }
       if (iaButtonEl && iaButtonEl.parentNode) {
         iaButtonEl.parentNode.removeChild(iaButtonEl);
       }
@@ -2301,7 +2460,7 @@
       if (isIAmigoWidgetOpenState()) {
         ensureIAmigoWidgetLoaded()
           .then(function (widget) {
-            if (widget && detectPageKey() !== 'iamigo') widget.open({ restore: true });
+            if (widget && !isIAmigoFloatingSuppressed()) widget.open({ restore: true });
           })
           .catch(function () {});
       } else {
@@ -2367,7 +2526,7 @@
     if (isIAmigoWidgetOpenState()) {
       ensureIAmigoWidgetLoaded()
         .then(function (widget) {
-          if (widget && detectPageKey() !== 'iamigo') {
+          if (widget && !isIAmigoFloatingSuppressed()) {
             widget.open({ restore: true });
           }
         })
