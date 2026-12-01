@@ -1805,7 +1805,7 @@
 
   /* Celular: os botões flutuantes somem quando ficariam em cima de um controle importante
      (enviar do formulário, campo do chat, moldura do sandbox) ou com o teclado aberto. */
-  const WA_COVER_TARGETS = '.btn-contact-send, .iamigo-composer, .csb-palco, .csb-opcao .csb-btn';
+  const WA_COVER_TARGETS = '.btn-contact-send, .iamigo-composer, .csb-palco, .csb-opcao .csb-btn, .sb-stage, .gcsb-opcao .gcsb-btn';
   let floatingCoverBound = false;
 
   function applyCoverHideForButton(btnEl, isNarrow, aeIsInput) {

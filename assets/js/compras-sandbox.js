@@ -1,20 +1,18 @@
 /* ==========================================================================
-   Sistema de Gestão de Compras — Interactive 7-Step Sandbox & Coachmark Tour
-   v2.0 — Narrative Strip + Micro-Balloon • Zero occlusion • Bilingual PT|EN
-   100% sanitized demo data • Locomotive Scroll safe
+   Sistema de Gestão de Compras — sandbox (demonstração automática + modo Concierge em 7 passos)
+   Só é baixado quando o visitante escolhe um cartão da tela de escolha (compras-escolha.js).
+   Mesmo padrão do sandbox do Cassiano: barra "Passo X de 7", balão com seta dentro do palco,
+   destaque amarelo no alvo, "Me guie" e comemorações. Dados 100% fictícios, nada ligado a sistema real.
+   A página só rola como consequência de um clique do visitante (nunca durante a demonstração automática).
    ========================================================================== */
 (function () {
   'use strict';
 
-  if (window.__comprasSandboxInit) return;
-  window.__comprasSandboxInit = true;
+  if (window.ComprasSandbox) return;
 
   var rootEl = null;
   var lang = 'pt';
-  var rafPosId = null;
-  var locoScrollBound = false;
-  var hasTriggeredViewportAutoplay = false;
-  var sandboxObserver = null;
+  var reduzido = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var autoPlayTimer = null;
   var autoPlayCursorTimer = null;
   var autoPlayRippleTimer = null;
@@ -22,87 +20,45 @@
   var pulsedItemId = null;
   var lastCursorPos = null;
   var lastRenderedScreen = null;
-  var sceneTimerStartTs = 0;
-  var sceneTimerTotalMs = 0;
+  var visObserver = null;
+  var festaTimer = null;
+  var resetTimer = null;
+  var rafBalao = null;
+  var rafLoco = null;
+  var acaoDoVisitante = false;   // true enquanto um clique/envio do visitante está sendo tratado
+  var jumping = false;           // true durante "Voltar um passo" (sem comemorações)
+  var ultimoAlvo = null;         // chave do alvo do último render (para saber se mudou)
+  var estadoGuardado = null;     // progresso do Concierge guardado enquanto a demo automática roda
 
   /* ------------------------------------------------------------------------
-     Bilingual Dictionary (Page Case Study + Sandbox + Narrative Strip + Micro-Balloon)
+     Textos do sandbox (PT|EN). Os textos da página ficam em i18n-gestao-de-compras.js.
      ------------------------------------------------------------------------ */
   var I18N = {
     pt: {
-      // Page Case Study Copy ([data-gc-i18n])
-      gc_eyebrow: 'Estudo de Caso + Sandbox • Paralelo 17 • 2026',
-      gc_hero_title: 'Sistema de Gestão de Compras — Paralelo 17',
-      gc_hero_lead:
-        'Na rotina diária da Paralelo 17, percebi o gargalo das compras de estadias feitas por áudios e mensagens soltas no WhatsApp. Desenhei todo o fluxo ponta a ponta — do painel da equipe (/admin) ao cardápio sem login para a cozinheira (/e/:codigo) e fechamento com notas fiscais — e construí a plataforma completa em produção.',
-      gc_meta_client_val: 'Paralelo 17 (Concierge) • Sul da Bahia',
-      gc_meta_services_val: 'Desenho de Fluxo & Engenharia Full-Stack',
-      gc_sb_badge: 'Demo Interativa • Dados Fictícios',
-      gc_sb_heading: 'Veja a demo automática ou faça o Desafio Carbonara em 7 passos',
-      gc_sb_sub:
-        'Ao chegar aqui, a demo automática mostra o pedido do Macarrão à Carbonara de ponta a ponta — depois assuma o controle, monte os 5 itens e visualize a planilha.',
-      gc_overview_label: '01 • Origem, Fluxo & Entrega',
-      gc_overview_title: 'Como identifiquei o gargalo na Paralelo 17, desenhei o fluxo e construí o sistema',
-      gc_overview_p1:
-        'Acompanhando de perto a rotina de Concierge das casas de temporada na Paralelo 17 (Sul da Bahia), percebi a necessidade real por trás de cada hospedagem: as listas de compras dependiam de áudios e mensagens soltas no WhatsApp entre hóspedes, cozinheira e equipe, gerando esquecimentos de unidades, retrabalho ao separar 6 fornecedores locais e horas fechando notas fiscais na mão.',
-      gc_overview_p2:
-        'Antes de escrever a primeira linha de código, desenhei toda a arquitetura de fluxo para unir ponta a ponta sem atrito: o Concierge cria a estadia em /admin e libera um link único sem senha (/e/:codigo); a cozinheira escolhe itens ou kits proporcionais pelo celular e envia o pedido; a equipe aprova, dispara listas formatadas por fornecedor no WhatsApp, gerencia as notas de compra separando quem pagou e fecha o pedido gerando automaticamente a planilha consolidada.',
-      gc_pill_1: '172 Itens / 6 Fornecedores',
-      gc_pill_2: '5 Kits Proporcionais',
-      gc_pill_3: 'Link sem Login (/e/:codigo)',
-      gc_pill_4: 'Storage Privado de NF-e',
-      gc_arch_label: '02 • Arquitetura Técnica & Segurança',
-      gc_arch_title: 'React 19, Supabase com RLS e prestação de contas em ExcelJS',
-      gc_arch_intro:
-        'Projetado para rodar com zero fricção no celular da cozinheira e máxima governança financeira na mão do Concierge, com dados isolados por políticas de segurança no PostgreSQL.',
-      gc_arch_c1_title: 'React 19, TypeScript & Tailwind v4',
-      gc_arch_c1_desc:
-        'Interface responsiva construída com React 19, TypeScript estrito, Vite 8 e Tailwind CSS v4. O cardápio calcula automaticamente quantidades de kits prontos (Churrasco, Feijoada, Café da Manhã, Bar Tropical e Kids) proporcionalmente ao nº de hóspedes e dias da estadia.',
-      gc_arch_c2_title: 'PostgreSQL, RPCs & Storage Privado',
-      gc_arch_c2_desc:
-        'Persistência no Supabase com Row Level Security (RLS), RPCs seguras (obter_estadia e criar_pedido com lock FOR UPDATE garantindo numeração sequencial) e bucket privado de comprovantes com upload comprimido e visualização por URL assinada.',
-      gc_arch_c3_title: 'Relatórios .xlsx & Testes Automatizados',
-      gc_arch_c3_desc:
-        'Geração instantânea de planilhas ExcelJS com aba geral consolidada e abas coloridas por fornecedor, além de disparo formatado para WhatsApp e suíte de qualidade com 4 módulos de testes em Vitest e lint com Oxlint.',
-      gc_flow_title: 'Fluxo Operacional de Ponta a Ponta',
-      gc_flow_s1_title: '1. Estadia (/admin)',
-      gc_flow_s1_desc: 'Concierge cadastra casa, datas e hóspedes, gerando o código único da hospedagem.',
-      gc_flow_s2_title: '2. Cardápio (/e/:codigo)',
-      gc_flow_s2_desc: 'Cozinheira acessa sem senha, escolhe setores ou kits e envia o pedido em segundos.',
-      gc_flow_s3_title: '3. Fornecedores & WhatsApp',
-      gc_flow_s3_desc: 'Painel agrupa os itens por setor e gera listas prontas para disparo aos 6 parceiros.',
-      gc_flow_s4_title: '4. Notas & Excel .xlsx',
-      gc_flow_s4_desc: 'Equipe anexa NF-es, separa pagador (hóspede vs. concierge) e fecha a planilha final.',
-      gc_cta_label: '03 • Próximo Passo',
-      gc_cta_title: 'Quer transformar uma operação manual em um sistema sob medida?',
-      gc_cta_desc:
-        'Desenvolvo aplicações web completas, painéis operacionais e automações de ponta a ponta para eliminar gargalos reais no seu negócio.',
-
-      // Sandbox Chrome & Rail
-      role_admin: 'Modo Concierge (/admin)',
-      role_cook: 'Modo Cozinheira (/e/MIR-204)',
-      tour_guided: 'Tour Guiado',
-      tour_free: 'Modo Livre',
-      btn_restart: 'Reiniciar Tour',
-      btn_free_explore: 'Explorar livremente',
-      btn_resume_tour: 'Retomar Guia',
-      btn_autoplay_watch: 'Ver Automático',
-      btn_autoplay_pause: 'Pausar Automático',
-      btn_autoplay_resume: 'Retomar Automático',
-      btn_next_scene: 'Próxima cena',
-      ns_autoplay_badge: '▶ DEMO AUTOMÁTICA',
-      ns_autoplay_paused_badge: '⏸ DEMO PAUSADA',
-      speed_label: 'Velocidade',
+      // Moldura, barra de passos e guia
+      role_admin: 'Painel do Concierge (/admin)',
+      role_cook: 'Celular da cozinheira (/e/MIR-204)',
+      order_word: 'Pedido',
+      step_word: 'Passo',
+      of_word: 'de',
+      done_word: 'concluídos',
       scene_word: 'Cena',
-      rail_steps: [
-        '1. Login',
-        '2. Criar Estadia',
-        '3. Link Cardápio',
-        '4. Pedido Cozinheira',
-        '5. Aprovar Pedido',
-        '6. Notas & NF-e',
-        '7. Finalizar & .xlsx'
-      ],
+      paused_word: 'pausada',
+      cycle_done: 'Ciclo completo',
+      cycle_done_sub: 'Explore à vontade ou saia da demonstração.',
+      steps: ['Entrar', 'Criar estadia', 'Abrir o cardápio (link)', 'Montar o pedido', 'Aprovar e enviar', 'Lançar a nota', 'Fechar e ver a planilha'],
+      progress_aria: 'Progresso da demonstração',
+      btn_exit: 'Sair da demonstração',
+      btn_exit_auto: 'Sair',
+      btn_back_step: '← Voltar um passo',
+      btn_pause: 'Pausar',
+      btn_resume: 'Retomar',
+      btn_reset: 'Restaurar dados',
+      btn_reset_confirm: 'Toque de novo para confirmar',
+      reset_done: 'Dados de demonstração restaurados.',
+      btn_watch_auto: 'Ver demonstração automática',
+      stage_label: 'Demonstração do Sistema de Gestão de Compras (dados fictícios)',
+      required_word: 'obrigatório',
 
       // App UI Common
       app_brand: 'Trancoso Concierge',
@@ -162,7 +118,7 @@
       summary_est: 'Estimativa base:',
       btn_send_order: 'Fechar / Enviar Pedido',
       toast_kit_added: 'Kit aplicado proporcionalmente para 8 hóspedes e 4 dias!',
-      toast_order_sent: 'Pedido #1 registrado! Encaminhado para aprovação do Concierge.',
+      toast_order_sent: 'Pedido #{n} registrado! Encaminhado para aprovação do Concierge.',
 
       // Step 5a: Order list
       orders_queue_title: 'Fila de Pedidos das Casas',
@@ -170,7 +126,7 @@
       status_suppliers: '📲 Enviar Fornecedores',
       status_prep: '🚚 Preparação & Entrega',
       status_finalized: '✅ Finalizado',
-      btn_open_order: 'Abrir Pedido #1',
+      btn_open_order: 'Abrir Pedido #{n}',
       btn_back_list: '← Voltar à fila',
 
       // Step 5b: Suppliers tab (new!)
@@ -221,85 +177,45 @@
       sheet_row_paid_guest: 'Pago pelo Hóspede',
       sheet_row_paid_concierge: 'Pago p/ Outra Pessoa (Concierge)',
       sheet_close_btn: 'Fechar',
-      invite_title: 'Agora experimente você! Vamos fazer um Carbonara?',
-      invite_desc: 'Assuma desde o início e faça as compras dos 5 ingredientes da Chef Camila (Macarrão, Bandeja de Ovos, Pimenta-do-Reino, Bacon e Queijo Parmesão) até gerar a planilha final.',
-      invite_btn_start: '🍝 Iniciar Desafio Carbonara',
-      invite_btn_preview: '👁 Visualizar Planilha Gerada',
-      invite_btn_rewatch: '↻ Assistir Automático Novamente',
       carbonara_mission_title: '🍝 Missão da Chef Camila: Macarrão à Carbonara',
       carbonara_ingredients_word: 'ingredientes',
       carbonara_mission_hint: 'Clique em um ingrediente faltante para pular direto ao setor dele:',
       carbonara_mission_ready: '5/5 ingredientes no carrinho! Pode enviar o pedido para o Concierge.',
       audit_title: 'Trilha de Auditoria (America/Bahia)',
       toast_nfe_added: 'Comprovante salvo com segurança, separando o que foi pago pelo Hóspede e pela Paralelo 17.',
-      toast_order_closed: 'Pedido #1 finalizado! Planilha pronta para prestação de contas liberada.',
+      toast_order_closed: 'Pedido #{n} finalizado! Planilha pronta para prestação de contas liberada.',
 
-      // Narrative Strip (new!)
-      ns_persona_admin: '👔 Equipe Paralelo 17 (Painel)',
-      ns_persona_cook: '📱 Celular da Cozinheira (Sem senha)',
-      ns_step_of: 'Passo {n} de 7',
-      ns_done_badge: '✅ Concluído • 7 de 7',
-      ns_prev: '← Anterior',
-      ns_next: 'Avançar →',
-      ns_skip: 'Pular etapa →',
-      ns_free: 'Explorar livre',
-      ns_restart: '↻ Reiniciar',
-      ns_steps: {
-        '1': {
-          title: 'Passo 1 de 7 — Login da Equipe',
-          desc: 'A equipe Paralelo 17 entra no painel com perfis pré-configurados. Clique em "Entrar no Painel" para começar.'
-        },
-        '2': {
-          title: 'Passo 2 de 7 — Criar Estadia',
-          desc: 'Preencha ou ajuste os dados da Casa Mirante, datas e hóspedes. Clique em "Salvar Estadia" para gerar o link exclusivo da cozinheira.'
-        },
-        '3': {
-          title: 'Passo 3 de 7 — Link da Cozinheira',
-          desc: 'O sistema gera um link exclusivo enviado no WhatsApp — abre no celular sem baixar app e sem senha. Clique em "Acessar Cardápio".'
-        },
-        '4a': {
-          title: 'Passo 4 de 7 — Cardápio da Cozinheira',
-          desc: 'Você está no celular da Chef Camila (sem senha). Comece pelo setor Mercado adicionando os ingredientes do Macarrão à Carbonara.'
-        },
-        '4b': {
-          title: 'Passo 4 de 7 — Enviar Pedido',
-          desc: 'Ótimo! Continue pelos setores (Mercado, Açougue e Frios) para fechar os 5 itens do Carbonara ou clique em "Fechar / Enviar Pedido".'
-        },
-        '5a': {
-          title: 'Passo 5 de 7 — Abrir Pedido no Painel',
-          desc: 'De volta ao painel da Paralelo 17, o pedido da Chef Camila chegou na fila. Clique em "Abrir Pedido #1" para ver os itens por fornecedor.'
-        },
-        '5b': {
-          title: 'Passo 5 de 7 — Aprovar e Enviar aos Fornecedores',
-          desc: 'Confira os itens agrupados por fornecedor e a mensagem pronta para WhatsApp. Clique em "Aprovar & Enviar p/ Fornecedores" para avançar.'
-        },
-        '6': {
-          title: 'Passo 6 de 7 — Notas & Comprovantes',
-          desc: 'Confira os itens recebidos, defina quem pagou e clique em "Anexar NF-e / Comprovante" para salvar com segurança.'
-        },
-        '7': {
-          title: 'Passo 7 de 7 — Finalizar Pedido',
-          desc: 'Com a nota lançada e os totais conciliados, clique em "Fechar / Finalizar Pedido" para concluir o ciclo e liberar a planilha.'
-        },
-        '7done': {
-          title: 'Ciclo Completo Concluído! 🎉',
-          desc: 'Pedido finalizado, trilha de auditoria gravada e planilha pronta para prestação de contas. Reinicie o tour ou explore livremente.'
-        }
+      // Balões do guia (textos fixos com <strong>; nenhum dado digitado entra aqui)
+      g_ok: 'Entendi',
+      g_skip: 'Pular guia',
+      g_help: 'Me guie',
+      g_help_aria: 'Me guie: mostrar o próximo passo da demonstração',
+      g_close: 'Fechar',
+      g_go_step: 'Ir para o passo {n}',
+      g_back_to_step: 'Voltar ao passo {n}',
+      g_other_screen: 'Este passo continua em outra tela do sistema.',
+      g_done: 'Você já fez o ciclo completo. Explore à vontade, use <strong>Restaurar dados</strong> para recomeçar ou veja a <strong>demonstração automática</strong>.',
+      g_steps: {
+        '1': 'Você é a equipe do Concierge. Usuário e senha de demonstração já vêm preenchidos: clique em <strong>Entrar no Painel</strong>.',
+        '2': 'O formulário já vem com um <strong>exemplo preenchido</strong> e os campos obrigatórios marcados. Mude o que quiser e clique em <strong>Salvar Estadia</strong>.',
+        '3': 'A estadia gerou um link exclusivo da cozinheira, que abre no celular sem senha. Clique em <strong>Acessar Cardápio</strong>.',
+        '4a': 'Agora você é a Chef Camila, no celular. Toque em <strong>+</strong> para pôr o Macarrão no pedido.',
+        '5a': 'De volta ao painel: o pedido chegou na fila. Clique em <strong>Abrir Pedido #{n}</strong>.',
+        '5b': 'Os itens já vêm separados por fornecedor, com a mensagem pronta para o WhatsApp. Clique em <strong>Aprovar &amp; Enviar</strong>.',
+        '6': 'Na entrega, lance a nota: os campos já vêm preenchidos. Escolha <strong>quem pagou</strong> e clique em <strong>Anexar NF-e</strong>.',
+        '7': 'Nota lançada e totais conferidos. Clique em <strong>Fechar / Finalizar Pedido</strong>.',
+        '7done': 'Pedido finalizado. Clique em <strong>Visualizar Planilha Gerada</strong> para ver o .xlsx que o sistema monta.'
       },
+      g_4b_partial: 'Carbonara: <strong>{n}/5</strong> ingredientes. Use os atalhos da missão para trocar de setor ou toque em <strong>Fechar / Enviar Pedido</strong>.',
+      g_4b_full: 'Os 5 ingredientes estão no carrinho. Toque em <strong>Fechar / Enviar Pedido</strong>.',
+      festa: {
+        '2': 'Estadia criada! O link exclusivo da cozinheira já existe.',
+        '4': 'Pedido enviado! Ele já chegou na fila do Concierge.',
+        '5': 'Pedido aprovado! As listas saíram separadas por fornecedor.',
+        '7': 'Ciclo completo! Você fez o que o Concierge faz em cada estadia.'
+      },
+      festa_restart: 'Recomeçar',
 
-      // Micro-balloon one-liners (new!)
-      mb_steps: {
-        '1': '👆 Clique em "Entrar no Painel"',
-        '2': '💾 Preencha e salve a estadia',
-        '3': '📲 Abra o Cardápio da Cozinheira',
-        '4a': '🍝 Adicione o Macarrão (+)',
-        '4b': '📩 Envie o pedido para a equipe',
-        '5a': '📋 Clique para abrir o Pedido #1',
-        '5b': '📲 Aprove e envie no WhatsApp',
-        '6': '🧾 Anexe uma nota fiscal simulada',
-        '7': '✅ Feche e gere a planilha final',
-        '7done': '🎉 Tour concluído!'
-      },
 
       // Auto-Play Storytelling Scenes (explanatory business copy, zero imperatives)
       auto_ns_scenes: [
@@ -391,79 +307,30 @@
       ]
     },
     en: {
-      // Page Case Study Copy
-      gc_eyebrow: 'Case Study + Sandbox • Paralelo 17 • 2026',
-      gc_hero_title: 'Purchasing Management System — Paralelo 17',
-      gc_hero_lead:
-        'Working inside Paralelo 17\u2019s day-to-day Concierge operation, I spotted the bottleneck of managing stay groceries through scattered WhatsApp voice notes. I designed the entire end-to-end flow—from the team admin panel (/admin) to a passwordless cook menu (/e/:codigo) and invoice settlement—and built the full system into production.',
-      gc_meta_client_val: 'Paralelo 17 (Concierge) • Southern Bahia',
-      gc_meta_services_val: 'Workflow Design & Full-Stack Engineering',
-      gc_sb_badge: 'Interactive Demo • Mock Data',
-      gc_sb_heading: 'Watch the auto-demo or take the 7-step Carbonara Challenge',
-      gc_sb_sub:
-        'Scroll here to watch the automated Carbonara order flow end to end—then take over from step 1, pick all 5 ingredients, and preview the generated spreadsheet.',
-      gc_overview_label: '01 • Origin, Workflow & Build',
-      gc_overview_title: 'How I spotted the bottleneck at Paralelo 17, designed the flow, and built it end to end',
-      gc_overview_p1:
-        'Observing Paralelo 17\u2019s luxury vacation rental Concierge routine in Southern Bahia, I noticed a clear operational need: every stay turned into scattered WhatsApp audios and improvised lists between guests, house cooks, and staff—causing missed quantities, manual supplier splits across 6 partners, and hours reconciling receipts by hand.',
-      gc_overview_p2:
-        'Starting from that real-world pain point, I mapped and designed the complete architecture before writing the first line of code: the Concierge creates a stay in /admin and shares a zero-login link (/e/:codigo); the cook picks items or proportional kits on mobile and submits the order; the team approves, dispatches supplier-formatted WhatsApp messages, logs invoices by payer, and closes the order with an automated .xlsx workbook.',
-      gc_pill_1: '172 Items / 6 Suppliers',
-      gc_pill_2: '5 Proportional Kits',
-      gc_pill_3: 'No-Login Link (/e/:codigo)',
-      gc_pill_4: 'Private Receipt Storage',
-      gc_arch_label: '02 • Technical Architecture & Security',
-      gc_arch_title: 'React 19, Supabase with RLS, and ExcelJS financial settlement',
-      gc_arch_intro:
-        'Engineered for zero friction on the cook\u2019s phone and strict financial governance for the Concierge team, backed by PostgreSQL Row Level Security.',
-      gc_arch_c1_title: 'React 19, TypeScript & Tailwind v4',
-      gc_arch_c1_desc:
-        'Responsive interface built with React 19, strict TypeScript, Vite 8, and Tailwind CSS v4. The menu automatically scales 5 preset kits (BBQ, Feijoada, Breakfast, Tropical Bar, Kids) based on guest count and stay duration.',
-      gc_arch_c2_title: 'PostgreSQL, RPCs & Private Storage',
-      gc_arch_c2_desc:
-        'Supabase persistence with Row Level Security (RLS), hardened RPCs (obter_estadia and criar_pedido using FOR UPDATE locks for sequential numbering), and a private receipt bucket with compression and signed URLs.',
-      gc_arch_c3_title: '.xlsx Reports & Automated Tests',
-      gc_arch_c3_desc:
-        'Instant ExcelJS workbook generation with a consolidated summary tab plus color-coded supplier sheets, formatted WhatsApp dispatch messages, and 4 Vitest test suites alongside Oxlint.',
-      gc_flow_title: 'End-to-End Operational Flow',
-      gc_flow_s1_title: '1. Stay (/admin)',
-      gc_flow_s1_desc: 'Concierge registers the house, dates, and guests, generating a unique stay code.',
-      gc_flow_s2_title: '2. Menu (/e/:codigo)',
-      gc_flow_s2_desc: 'Cook opens the link without login, picks categories or kits, and submits the order.',
-      gc_flow_s3_title: '3. Suppliers & WhatsApp',
-      gc_flow_s3_desc: 'Dashboard groups items by supplier and formats WhatsApp messages for 6 partners.',
-      gc_flow_s4_title: '4. Invoices & Excel .xlsx',
-      gc_flow_s4_desc: 'Team attaches receipts, tracks payer (guest vs. concierge), and exports the .xlsx sheet.',
-      gc_cta_label: '03 • Next Step',
-      gc_cta_title: 'Want to turn manual operations into a custom web platform?',
-      gc_cta_desc:
-        'I build end-to-end web applications, operational dashboards, and data automations designed to remove real business bottlenecks.',
-
-      // Sandbox Chrome & Rail
-      role_admin: 'Concierge Mode (/admin)',
-      role_cook: 'Cook Mode (/e/MIR-204)',
-      tour_guided: 'Guided Tour',
-      tour_free: 'Free Explore',
-      btn_restart: 'Restart Tour',
-      btn_free_explore: 'Explore freely',
-      btn_resume_tour: 'Resume Guide',
-      btn_autoplay_watch: 'Watch Auto-Demo',
-      btn_autoplay_pause: 'Pause Auto-Demo',
-      btn_autoplay_resume: 'Resume Auto-Demo',
-      btn_next_scene: 'Next scene',
-      ns_autoplay_badge: '▶ AUTO DEMO',
-      ns_autoplay_paused_badge: '⏸ DEMO PAUSED',
-      speed_label: 'Speed',
+      // Frame, step bar and guide
+      role_admin: 'Concierge panel (/admin)',
+      role_cook: 'Cook’s phone (/e/MIR-204)',
+      order_word: 'Order',
+      step_word: 'Step',
+      of_word: 'of',
+      done_word: 'completed',
       scene_word: 'Scene',
-      rail_steps: [
-        '1. Login',
-        '2. Create Stay',
-        '3. Menu Link',
-        '4. Cook Order',
-        '5. Approve Order',
-        '6. Invoices',
-        '7. Close & .xlsx'
-      ],
+      paused_word: 'paused',
+      cycle_done: 'Full cycle done',
+      cycle_done_sub: 'Explore freely or leave the demo.',
+      steps: ['Sign in', 'Create the stay', 'Open the menu (link)', 'Build the order', 'Approve and send', 'Log the invoice', 'Close and see the spreadsheet'],
+      progress_aria: 'Demo progress',
+      btn_exit: 'Leave the demo',
+      btn_exit_auto: 'Leave',
+      btn_back_step: '← Back one step',
+      btn_pause: 'Pause',
+      btn_resume: 'Resume',
+      btn_reset: 'Reset data',
+      btn_reset_confirm: 'Tap again to confirm',
+      reset_done: 'Demo data restored.',
+      btn_watch_auto: 'Watch the automatic demo',
+      stage_label: 'Purchasing Management System demo (mock data)',
+      required_word: 'required',
 
       // App UI Common
       app_brand: 'Trancoso Concierge',
@@ -523,7 +390,7 @@
       summary_est: 'Est. base:',
       btn_send_order: 'Close / Send Order',
       toast_kit_added: 'Kit scaled for 8 guests & 4 days added to cart!',
-      toast_order_sent: 'Order #1 registered! Routed to Concierge approval queue.',
+      toast_order_sent: 'Order #{n} registered! Routed to Concierge approval queue.',
 
       // Step 5a: Order list
       orders_queue_title: 'House Orders Queue',
@@ -531,7 +398,7 @@
       status_suppliers: '📲 Send to Suppliers',
       status_prep: '🚚 Prep & Delivery',
       status_finalized: '✅ Finalized',
-      btn_open_order: 'Open Order #1',
+      btn_open_order: 'Open Order #{n}',
       btn_back_list: '← Back to queue',
 
       // Step 5b: Suppliers tab (new!)
@@ -582,85 +449,45 @@
       sheet_row_paid_guest: 'Paid by Guest',
       sheet_row_paid_concierge: 'Paid by Other / Concierge',
       sheet_close_btn: 'Close',
-      invite_title: 'Now it’s your turn! Let’s make a Carbonara?',
-      invite_desc: 'Take over from Step 1 and shop for Chef Camila’s 5 ingredients (Spaghetti, Tray of Eggs, Black Pepper, Bacon, and Parmesan) all the way to the final spreadsheet.',
-      invite_btn_start: '🍝 Start Carbonara Challenge',
-      invite_btn_preview: '👁 Preview Generated Sheet',
-      invite_btn_rewatch: '↻ Watch Auto-Demo Again',
       carbonara_mission_title: '🍝 Chef Camila’s Mission: Pasta Carbonara',
       carbonara_ingredients_word: 'ingredients',
       carbonara_mission_hint: 'Click any missing ingredient to jump straight to its supplier:',
       carbonara_mission_ready: '5/5 ingredients in cart! Ready to send the order to the Concierge.',
       audit_title: 'Audit Trail (America/Bahia)',
       toast_nfe_added: 'Receipt stored securely, tracking what was paid by the Guest vs. Paralelo 17.',
-      toast_order_closed: 'Order #1 finalized! Spreadsheet ready for accounting unlocked.',
+      toast_order_closed: 'Order #{n} finalized! Spreadsheet ready for accounting unlocked.',
 
-      // Narrative Strip (new!)
-      ns_persona_admin: '👔 Paralelo 17 Team (Dashboard)',
-      ns_persona_cook: '📱 Cook\'s Phone (No password)',
-      ns_step_of: 'Step {n} of 7',
-      ns_done_badge: '✅ Completed • 7 of 7',
-      ns_prev: '← Previous',
-      ns_next: 'Advance →',
-      ns_skip: 'Skip step →',
-      ns_free: 'Free explore',
-      ns_restart: '↻ Restart',
-      ns_steps: {
-        '1': {
-          title: 'Step 1 of 7 — Team Login',
-          desc: 'The Paralelo 17 team signs into the dashboard with pre-configured profiles. Click "Enter Dashboard" to begin.'
-        },
-        '2': {
-          title: 'Step 2 of 7 — Create Stay',
-          desc: 'Fill in or adjust Casa Mirante\'s details, dates, and guests. Click "Save Stay" to generate the cook\'s exclusive link.'
-        },
-        '3': {
-          title: 'Step 3 of 7 — Cook\'s Link',
-          desc: 'The system generates an exclusive link sent via WhatsApp — opens on mobile with no app download or password. Click "Open Menu (Cook Link)".'
-        },
-        '4a': {
-          title: 'Step 4 of 7 — Cook\'s Menu',
-          desc: 'You are viewing Chef Camila\'s phone (no login). Start in Market by adding the Pasta Carbonara ingredients.'
-        },
-        '4b': {
-          title: 'Step 4 of 7 — Send Order',
-          desc: 'Great! Pick the remaining Carbonara items across Market, Butcher, and Deli & Dairy—or click "Close / Send Order" now.'
-        },
-        '5a': {
-          title: 'Step 5 of 7 — Open Order in Dashboard',
-          desc: 'Back in the Paralelo 17 dashboard, Chef Camila\'s order is waiting. Click "Open Order #1" to see items by supplier.'
-        },
-        '5b': {
-          title: 'Step 5 of 7 — Approve & Send to Suppliers',
-          desc: 'Review items grouped by supplier and the WhatsApp message ready to send. Click "Approve & Dispatch to Suppliers" to proceed.'
-        },
-        '6': {
-          title: 'Step 6 of 7 — Invoices & Receipts',
-          desc: 'Verify received items, select who paid, and click "Attach Mock Receipt / Invoice & Save" to store securely.'
-        },
-        '7': {
-          title: 'Step 7 of 7 — Finalize Order',
-          desc: 'With the invoice logged and balances updated, click "Close / Finalize Order" to complete the cycle and unlock the spreadsheet.'
-        },
-        '7done': {
-          title: 'Full Cycle Completed! 🎉',
-          desc: 'Order finalized, audit trail recorded, and spreadsheet ready for accounting. Restart the tour anytime or explore freely.'
-        }
+      // Guide balloons (fixed copy with <strong>; no typed data goes in here)
+      g_ok: 'Got it',
+      g_skip: 'Skip guide',
+      g_help: 'Guide me',
+      g_help_aria: 'Guide me: show the next step of the demo',
+      g_close: 'Close',
+      g_go_step: 'Go to step {n}',
+      g_back_to_step: 'Back to step {n}',
+      g_other_screen: 'This step continues on another screen of the system.',
+      g_done: 'You have done the full cycle. Explore freely, use <strong>Reset data</strong> to start over or watch the <strong>automatic demo</strong>.',
+      g_steps: {
+        '1': 'You are the Concierge team. The demo username and password are already filled in: click <strong>Enter Dashboard</strong>.',
+        '2': 'The form comes with a <strong>pre-filled example</strong> and the required fields marked. Change anything you like and click <strong>Save Stay</strong>.',
+        '3': 'The stay generated the cook’s exclusive link, which opens on a phone with no password. Click <strong>Open Menu</strong>.',
+        '4a': 'Now you are Chef Camila, on her phone. Tap <strong>+</strong> to add the Spaghetti to the order.',
+        '5a': 'Back in the dashboard: the order arrived in the queue. Click <strong>Open Order #{n}</strong>.',
+        '5b': 'Items already come split by supplier, with the WhatsApp message ready. Click <strong>Approve &amp; Dispatch</strong>.',
+        '6': 'On delivery, log the invoice: the fields are pre-filled. Choose <strong>who paid</strong> and click <strong>Attach Mock Receipt</strong>.',
+        '7': 'Invoice logged and totals checked. Click <strong>Close / Finalize Order</strong>.',
+        '7done': 'Order finalized. Click <strong>Preview Generated Sheet</strong> to see the .xlsx the system builds.'
       },
+      g_4b_partial: 'Carbonara: <strong>{n}/5</strong> ingredients. Use the mission shortcuts to switch suppliers or tap <strong>Close / Send Order</strong>.',
+      g_4b_full: 'All 5 ingredients are in the cart. Tap <strong>Close / Send Order</strong>.',
+      festa: {
+        '2': 'Stay created! The cook’s exclusive link already exists.',
+        '4': 'Order sent! It is already in the Concierge queue.',
+        '5': 'Order approved! The lists went out split by supplier.',
+        '7': 'Full cycle done! You did what the Concierge does for every stay.'
+      },
+      festa_restart: 'Start over',
 
-      // Micro-balloon one-liners (new!)
-      mb_steps: {
-        '1': '👆 Click "Enter Dashboard"',
-        '2': '💾 Fill in & save the stay',
-        '3': '📲 Open the Cook\'s Menu',
-        '4a': '🍝 Add Spaghetti (+)',
-        '4b': '📩 Send the order to the team',
-        '5a': '📋 Click to open Order #1',
-        '5b': '📲 Approve & send via WhatsApp',
-        '6': '🧾 Attach a mock invoice',
-        '7': '✅ Close & generate spreadsheet',
-        '7done': '🎉 Tour completed!'
-      },
 
       // Auto-Play Storytelling Scenes (explanatory business copy, zero imperatives)
       auto_ns_scenes: [
@@ -874,8 +701,16 @@
      ------------------------------------------------------------------------ */
   var state = null;
 
-  function createInitialState() {
+  function createInitialState(mode) {
     return {
+      mode: mode === 'auto' ? 'auto' : 'concierge',
+      guideOff: false,
+      guideDismissed: {},
+      helpDone: false,
+      sheetSeen: false,
+      festa: null,
+      resetConfirm: false,
+      pausedBy: null,
       tourActive: true,
       tourStep: '1',
       screen: 'login',
@@ -927,14 +762,8 @@
       },
       autoPlayStatus: 'idle',
       autoPlayIndex: 0,
-      autoPlaySpeed: 1,
-      manualOverride: false,
-      sceneTimerSeq: 0,
-      scenePausedPct: 0,
-      showCarbonaraInvite: false,
       showSheetModal: false,
       activeSheetTab: 'geral',
-      challengeMode: false,
       toast: null
     };
   }
@@ -1022,6 +851,14 @@
     return dict.items_word || (lang === 'en' ? 'items' : 'itens');
   }
 
+  function latestOrder() {
+    return state && state.orders.length ? state.orders[state.orders.length - 1] : null;
+  }
+
+  /* Depois de cada ação o render() decide se a página acompanha (focar). */
+  function renderAndScroll() { render(); }
+  function scrollTargetLater() { render(); }
+
   function getCurrentOrder() {
     if (!state.selectedOrderId) return null;
     for (var i = 0; i < state.orders.length; i++) {
@@ -1031,6 +868,8 @@
   }
 
   function showToast(msg) {
+    // A comemoração do passo já diz o mesmo: sem aviso duplicado.
+    if (state.festa && (state.festaStep === null || state.festaStep === undefined)) { render(); return; }
     state.toast = msg;
     render();
     setTimeout(function () {
@@ -1052,19 +891,6 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
-  }
-
-  /* ------------------------------------------------------------------------
-     Page-Level Translation Hook ([data-gc-i18n])
-     ------------------------------------------------------------------------ */
-  function applyPageTranslations() {
-    var dict = I18N[lang] || I18N.pt;
-    document.querySelectorAll('[data-gc-i18n]').forEach(function (el) {
-      var key = el.getAttribute('data-gc-i18n');
-      if (dict[key] !== undefined) {
-        el.textContent = dict[key];
-      }
-    });
   }
 
   /* ------------------------------------------------------------------------
@@ -1121,6 +947,7 @@
     clearToast();
     if (state.tourActive && (state.tourStep === '1' || state.tourStep === '2')) {
       state.tourStep = '3';
+      comemorar(2);
     }
     showToast(t('toast_stay_saved'));
     scrollTargetLater('step-3-open-menu-btn');
@@ -1227,9 +1054,13 @@
     });
 
     var firstSup = orderItems.length ? orderItems[0].sup : 'mercado';
+    // Reenvio de um pedido ainda em aprovação atualiza o mesmo número; aprovado/finalizado nunca é sobrescrito.
+    var last = latestOrder();
+    var reuse = !!(last && last.status === 'pending');
+    var num = reuse ? last.number : state.orders.length + 1;
     var orderObj = {
-      id: 'ord-1',
-      number: 1,
+      id: 'ord-' + num,
+      number: num,
       stayCode: state.activeStayCode || 'MIR-204',
       house: state.stayDraft.house || 'Casa Mirante — Trancoso',
       cook: 'Chef Camila',
@@ -1239,11 +1070,12 @@
       totalEstimate: stats.total,
       notes: [],
       audit: [
-        { time: '21:14 BRT', pt: 'Pedido #1 criado por Chef Camila — acesso sem senha pelo celular', en: 'Order #1 created by Chef Camila — passwordless mobile access' }
+        { time: '21:14 BRT', pt: 'Pedido #' + num + ' criado por Chef Camila — acesso sem senha pelo celular', en: 'Order #' + num + ' created by Chef Camila — passwordless mobile access' }
       ]
     };
 
-    state.orders = [orderObj];
+    if (reuse) state.orders[state.orders.length - 1] = orderObj;
+    else state.orders.push(orderObj);
     state.selectedOrderId = null;
     state.nfeDraft.supplier = firstSup;
     state.nfeDraft.amount = stats.total.toFixed(2);
@@ -1253,13 +1085,14 @@
 
     if (state.tourActive) {
       state.tourStep = '5a';
+      comemorar(4);
     }
-    showToast(t('toast_order_sent'));
+    showToast(t('toast_order_sent').replace('{n}', String(num)));
     scrollTargetLater('step-5a-open-order-btn');
   }
 
   function doOpenOrder(orderId) {
-    state.selectedOrderId = orderId || (state.orders[0] && state.orders[0].id);
+    state.selectedOrderId = orderId || (latestOrder() && latestOrder().id);
     var ord = getCurrentOrder();
     if (!ord) return;
     // Don't skip 5b: show the items tab (Pedido de Compras) first with WA preview
@@ -1288,6 +1121,7 @@
     clearToast();
     if (state.tourActive && state.tourStep === '5b') {
       state.tourStep = '6';
+      comemorar(5);
     }
     var supMap = {};
     ord.items.forEach(function (it) { supMap[it.sup] = true; });
@@ -1340,22 +1174,28 @@
     ord.status = 'finalized';
     ord.audit.push({
       time: '21:20 BRT',
-      pt: 'Pedido #1 finalizado por ' + state.loggedInUser + ' • Planilha pronta para prestação de contas',
-      en: 'Order #1 finalized by ' + state.loggedInUser + ' • Spreadsheet ready for accounting'
+      pt: 'Pedido #' + ord.number + ' finalizado por ' + state.loggedInUser + ' • Planilha pronta para prestação de contas',
+      en: 'Order #' + ord.number + ' finalized by ' + state.loggedInUser + ' • Spreadsheet ready for accounting'
     });
 
     clearToast();
     if (state.tourActive) {
       state.tourStep = '7done';
     }
-    showToast(t('toast_order_closed'));
+    showToast(t('toast_order_closed').replace('{n}', String(ord.number)));
     scrollTargetLater('step-7done-xlsx-card');
   }
 
   function jumpToTourStep(targetStep) {
+    jumping = true;
+    try { jumpTo(targetStep); } finally { jumping = false; }
+  }
+
+  function jumpTo(targetStep) {
     clearToast();
-    state.showCarbonaraInvite = false;
     state.showSheetModal = false;
+    state.festa = null;
+    state.sheetSeen = false;
     if (targetStep === '1') {
       state.screen = 'login';
       state.tourStep = '1';
@@ -1413,7 +1253,7 @@
       if (state.orders.length === 0) doSendOrder();
       state.screen = 'admin';
       state.adminTab = 'orders';
-      state.selectedOrderId = state.orders[0].id;
+      state.selectedOrderId = latestOrder().id;
       state.orderDetailTab = 'items';
       state.showWhatsappPreview = true;
       state.tourStep = '5b';
@@ -1422,8 +1262,8 @@
     }
     if (targetStep === '6') {
       if (state.orders.length === 0) doSendOrder();
-      var ord6 = state.orders[0];
-      if (ord6.status === 'pending') ord6.status = 'prep';
+      var ord6 = latestOrder();
+      if (ord6.status === 'pending' || ord6.status === 'finalized') ord6.status = 'prep';
       state.screen = 'admin';
       state.adminTab = 'orders';
       state.selectedOrderId = ord6.id;
@@ -1435,7 +1275,7 @@
     }
     if (targetStep === '7') {
       if (state.orders.length === 0) doSendOrder();
-      var ord7 = state.orders[0];
+      var ord7 = latestOrder();
       state.screen = 'admin';
       state.adminTab = 'orders';
       state.selectedOrderId = ord7.id;
@@ -1459,56 +1299,66 @@
     }
   }
 
-  function handleTourNextAuto() {
-    switch (state.tourStep) {
-      case '1': doLogin(); break;
-      case '2': doSaveStay(); break;
-      case '3': doOpenMenu('MIR-204'); break;
-      case '4a': doChangeQty('mc-pasta', 1); break;
-      case '4b': doSendOrder(); break;
-      case '5a': doOpenOrder(state.orders[0] && state.orders[0].id); break;
-      case '5b': doApproveAndSend(); break;
-      case '6': doAttachMockNfe(); break;
-      case '7': doCloseOrder(); break;
-      default: break;
-    }
+  /* Número do passo (1-7) mostrado ao visitante; 4a/4b e 5a/5b são subestados internos. */
+  function getStepNumber(stepId) {
+    if (stepId === '4a' || stepId === '4b') return 4;
+    if (stepId === '5a' || stepId === '5b') return 5;
+    if (stepId === '7done') return 7;
+    return parseInt(stepId, 10) || 1;
   }
 
+  function isCycleDone() {
+    return !!state && state.tourStep === '7done' && !!state.sheetSeen;
+  }
+
+  /* "Voltar um passo": vai ao passo anterior (1-7) sem apagar pedidos já enviados. */
   function handleTourPrev() {
-    var order = ['1', '2', '3', '4a', '4b', '5a', '5b', '6', '7', '7done'];
-    var idx = order.indexOf(state.tourStep);
-    if (idx <= 0) return;
-    var prev = order[idx - 1];
-    jumpToTourStep(prev);
+    if (!state || isCycleDone()) return;
+    var n = getStepNumber(state.tourStep);
+    if (n <= 1) return;
+    jumpToTourStep(String(n - 1));
   }
 
-  function restartTour() {
-    hasTriggeredViewportAutoplay = true;
-    clearAutoPlayTimers();
-    state = createInitialState();
-    renderAndScroll('step-1-login-btn');
+  /* Balão "este passo continua em outra tela": volta à tela do passo atual sem refazer nada. */
+  function returnToCurrentStep() {
+    if (state.tourStep === '7done') {
+      var ord = latestOrder();
+      state.screen = 'admin';
+      state.adminTab = 'orders';
+      state.selectedOrderId = ord ? ord.id : null;
+      state.orderDetailTab = 'notes';
+      state.showSheetModal = false;
+      render();
+      return;
+    }
+    jumpToTourStep(state.tourStep === '4a' || state.tourStep === '4b' ? '4' : state.tourStep);
   }
 
-  function startCarbonaraChallenge() {
-    hasTriggeredViewportAutoplay = true;
-    clearAutoPlayTimers();
-    state = createInitialState();
-    state.challengeMode = true;
-    state.tourActive = true;
-    state.autoPlayStatus = 'idle';
-    renderAndScroll('step-1-login-btn');
+  function comemorar(n) {
+    if (!state || state.mode !== 'concierge' || jumping) return;
+    state.festa = n;
+    state.festaStep = null;   // definido no render seguinte (passo novo)
+    if (festaTimer) clearTimeout(festaTimer);
+    festaTimer = setTimeout(function () {
+      if (state && state.festa === n) {
+        state.festa = null;
+        var el = rootEl && rootEl.querySelector('.sb-festa');
+        if (el) el.remove();
+      }
+    }, 9000);
   }
+
 
   /* ------------------------------------------------------------------------
-     Auto-Play Engine (IntersectionObserver + Animated Cursor + Scene Pacing)
+     Demonstração automática: só roda quando o visitante pede ("Assistir").
+     Nunca rola a página (só rola dentro do palco), pausa sozinha se o sandbox
+     sair da tela e, com prefers-reduced-motion, o cursor vai direto ao alvo.
      ------------------------------------------------------------------------ */
   function openAutoSheetPreview() {
-    state.showCarbonaraInvite = false;
     state.showSheetModal = true;
     state.activeSheetTab = 'geral';
     clearToast();
     render();
-    scrollOverlayIntoView('.sb-excel-window');
   }
 
   var AUTOPLAY_STEPS = [
@@ -1523,14 +1373,15 @@
     { delay: 1200, cursorMs: 340, rippleMs: 280, target: '[data-action="select-sup"][data-sup="frios-laticinios"]', run: function () { state.activeSupplier = 'frios-laticinios'; render(); } },
     { delay: 1300, cursorMs: 340, rippleMs: 280, target: '[data-action="qty-plus"][data-item="fr-parmesao"]', run: function () { doChangeQty('fr-parmesao', 1); } },
     { delay: 2000, cursorMs: 400, rippleMs: 340, target: '[data-tour-target="step-4b-send-order-btn"]', run: function () { doSendOrder(); } },
-    { delay: 2300, cursorMs: 400, rippleMs: 340, target: '[data-tour-target="step-5a-open-order-btn"]', run: function () { doOpenOrder(state.orders[0] && state.orders[0].id); } },
+    { delay: 2300, cursorMs: 400, rippleMs: 340, target: '[data-tour-target="step-5a-open-order-btn"]', run: function () { var o = latestOrder(); doOpenOrder(o && o.id); } },
     { delay: 3700, cursorMs: 440, rippleMs: 380, target: '[data-tour-target="step-5b-approve-btn"]', focusExtra: '.sb-whatsapp-box', run: function () { doApproveAndSend(); } },
     { delay: 2600, cursorMs: 400, rippleMs: 340, target: '[data-tour-target="step-6-attach-nfe-btn"]', run: function () { doAttachMockNfe(); } },
     { delay: 2400, cursorMs: 400, rippleMs: 340, target: '[data-tour-target="step-7-close-order-btn"]', focusExtra: '.sb-nfe-preview', run: function () { doCloseOrder(); } },
-    { delay: 2200, cursorMs: 400, rippleMs: 360, target: '[data-action="open-sheet-preview"]', focusExtra: '[data-tour-target="step-7done-xlsx-card"]', run: function () { openAutoSheetPreview(); } },
-    { delay: 3800, cursorMs: 0, rippleMs: 0, target: null, focusOverlay: '.sb-excel-window', run: function () { finishAutoPlay(); } }
+    { delay: 2200, cursorMs: 400, rippleMs: 360, target: '[data-action="open-sheet-preview"]', run: function () { openAutoSheetPreview(); } },
+    { delay: 2600, cursorMs: 0, rippleMs: 0, target: null, focusOverlay: true, run: function () { finishAutoPlay(); } }
   ];
 
+  /* window.__COMPRAS_AUTOPLAY_SCALE acelera (ou congela) a demo nos testes. */
   function getAutoPlayScale() {
     if (typeof window.__COMPRAS_AUTOPLAY_SCALE === 'number' && window.__COMPRAS_AUTOPLAY_SCALE > 0) {
       return window.__COMPRAS_AUTOPLAY_SCALE;
@@ -1538,95 +1389,47 @@
     return 1;
   }
 
-  function getEffectiveAutoPlayScale() {
-    var speed = state && state.autoPlaySpeed ? state.autoPlaySpeed : 1;
-    return getAutoPlayScale() / speed;
-  }
-
-  function isAutoNarrativeActive() {
-    if (!state || !state.tourActive || state.challengeMode) return false;
-    if (state.autoPlayStatus === 'running') return true;
-    if (state.autoPlayStatus === 'paused' && !state.manualOverride) return true;
-    return false;
-  }
-
   function clearAutoPlayTimers() {
-    if (autoPlayTimer) {
-      clearTimeout(autoPlayTimer);
-      autoPlayTimer = null;
-    }
-    if (autoPlayCursorTimer) {
-      clearTimeout(autoPlayCursorTimer);
-      autoPlayCursorTimer = null;
-    }
-    if (autoPlayRippleTimer) {
-      clearTimeout(autoPlayRippleTimer);
-      autoPlayRippleTimer = null;
-    }
+    if (autoPlayTimer) { clearTimeout(autoPlayTimer); autoPlayTimer = null; }
+    if (autoPlayCursorTimer) { clearTimeout(autoPlayCursorTimer); autoPlayCursorTimer = null; }
+    if (autoPlayRippleTimer) { clearTimeout(autoPlayRippleTimer); autoPlayRippleTimer = null; }
     if (rootEl) {
-      rootEl.querySelectorAll('.sb-auto-ripple').forEach(function (el) {
-        el.classList.remove('sb-auto-ripple');
-      });
+      rootEl.querySelectorAll('.sb-auto-ripple').forEach(function (el) { el.classList.remove('sb-auto-ripple'); });
       var cursorEl = rootEl.querySelector('#sb-auto-cursor');
-      if (cursorEl) {
-        cursorEl.classList.remove('is-moving');
-        cursorEl.classList.remove('is-clicking');
-      }
+      if (cursorEl) { cursorEl.classList.remove('is-moving'); cursorEl.classList.remove('is-clicking'); }
     }
   }
 
-  function stopAutoPlay(nextStatus) {
-    if (sceneTimerTotalMs > 0 && sceneTimerStartTs > 0 && state) {
-      var elapsed = Math.max(0, Date.now() - sceneTimerStartTs);
-      state.scenePausedPct = Math.min(96, Math.round((elapsed / sceneTimerTotalMs) * 100));
-    }
+  function pauseAutoPlay(por) {
+    if (!state || state.mode !== 'auto' || state.autoPlayStatus !== 'running') return;
     clearAutoPlayTimers();
+    state.autoPlayStatus = 'paused';
+    state.pausedBy = por || 'usuario';
+    render();
+  }
+
+  function resumeAutoPlay() {
+    if (!state || state.mode !== 'auto' || state.autoPlayStatus !== 'paused') return;
+    state.autoPlayStatus = 'running';
+    state.pausedBy = null;
+    scheduleNextAutoPlayStep();
+  }
+
+  function toggleAutoPlay() {
     if (!state) return;
-    if (state.autoPlayStatus === 'running') {
-      state.autoPlayStatus = nextStatus || 'paused';
-      render();
-    }
+    if (state.autoPlayStatus === 'running') pauseAutoPlay('usuario');
+    else resumeAutoPlay();
   }
 
   function finishAutoPlay() {
     clearAutoPlayTimers();
     if (!state) return;
     state.autoPlayStatus = 'completed';
-    state.showSheetModal = false;
-    state.showCarbonaraInvite = true;
-    clearToast();
-    render();
-    scrollOverlayIntoView('.sb-invite-card');
-  }
-
-  function inferAutoPlayIndex() {
-    if (!state) return 0;
-    if (state.tourStep === '7done') {
-      return state.showSheetModal ? 16 : 15;
-    }
-    switch (state.tourStep) {
-      case '1': return 0;
-      case '2': return 1;
-      case '3': return 2;
-      case '4a': return 3;
-      case '4b': {
-        if (!state.cart['mc-pasta']) return 3;
-        if (!state.cart['mc-2']) return 4;
-        if (!state.cart['mc-pimenta']) return 5;
-        if (!state.cart['ac-bacon']) return state.activeSupplier === 'acougue' ? 7 : 6;
-        if (!state.cart['fr-parmesao']) return state.activeSupplier === 'frios-laticinios' ? 9 : 8;
-        return 10;
-      }
-      case '5a': return 11;
-      case '5b': return 12;
-      case '6': return 13;
-      case '7': return 14;
-      default: return 0;
-    }
+    sair(true);
   }
 
   function syncAutoCursorInitialPos() {
-    if (!rootEl || !state || state.autoPlayStatus !== 'running' || state.showSheetModal || state.showCarbonaraInvite) return;
+    if (!rootEl || !state || state.autoPlayStatus !== 'running' || state.showSheetModal) return;
     var stage = rootEl.querySelector('.sb-stage');
     var cursorEl = rootEl.querySelector('#sb-auto-cursor');
     if (!stage || !cursorEl) return;
@@ -1646,19 +1449,15 @@
     var stage = rootEl.querySelector('.sb-stage');
     var cursorEl = rootEl.querySelector('#sb-auto-cursor');
     if (!stage || !cursorEl) return;
-    var sRect = stage.getBoundingClientRect();
-    var tRect = targetEl.getBoundingClientRect();
-    if (tRect.width === 0 || tRect.height === 0) return;
-
-    var stScrollTop = stage.scrollTop || 0;
-    var stScrollLeft = stage.scrollLeft || 0;
-    var targetX = Math.round(tRect.left - sRect.left + stScrollLeft + tRect.width / 2);
-    var targetY = Math.round(tRect.top - sRect.top + stScrollTop + tRect.height / 2);
-
+    var r = rectNoPalco(targetEl, stage);
+    if (r.w === 0 || r.h === 0) return;
+    var targetX = Math.round(r.l + r.w / 2);
+    var targetY = Math.round(r.t + r.h / 2);
     syncAutoCursorInitialPos();
     void cursorEl.offsetWidth;
-    cursorEl.style.transition = 'left ' + cursorMs + 'ms cubic-bezier(0.22, 1, 0.36, 1), top ' + cursorMs + 'ms cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s ease';
-    cursorEl.classList.add('is-moving');
+    // Movimento reduzido: o cursor vai direto ao alvo, sem animação.
+    cursorEl.style.transition = reduzido ? 'none' : 'left ' + cursorMs + 'ms cubic-bezier(0.22, 1, 0.36, 1), top ' + cursorMs + 'ms cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s ease';
+    if (!reduzido) cursorEl.classList.add('is-moving');
     cursorEl.style.left = targetX + 'px';
     cursorEl.style.top = targetY + 'px';
     lastCursorPos = { x: targetX, y: targetY };
@@ -1666,23 +1465,18 @@
 
   function scheduleNextAutoPlayStep() {
     clearAutoPlayTimers();
-    if (!state || state.autoPlayStatus !== 'running') return;
+    if (!state || state.mode !== 'auto' || state.autoPlayStatus !== 'running') return;
     if (state.autoPlayIndex >= AUTOPLAY_STEPS.length) {
       finishAutoPlay();
       return;
     }
 
     var stepDef = AUTOPLAY_STEPS[state.autoPlayIndex];
-    var effScale = getEffectiveAutoPlayScale();
+    var scale = getAutoPlayScale();
     var hasTarget = !!stepDef.target;
-    var waitMs = Math.max(20, Math.round(stepDef.delay * effScale));
-    var cursorMs = hasTarget ? Math.max(18, Math.round((stepDef.cursorMs || 400) * effScale)) : 0;
-    var rippleMs = hasTarget ? Math.max(18, Math.round((stepDef.rippleMs || 340) * effScale)) : 0;
-
-    sceneTimerTotalMs = waitMs + cursorMs + rippleMs;
-    sceneTimerStartTs = Date.now();
-    state.sceneTimerSeq = (state.sceneTimerSeq || 0) + 1;
-    state.scenePausedPct = 0;
+    var waitMs = Math.max(20, Math.round(stepDef.delay * scale));
+    var cursorMs = hasTarget ? Math.max(18, Math.round((stepDef.cursorMs || 400) * scale)) : 0;
+    var rippleMs = hasTarget ? Math.max(18, Math.round((stepDef.rippleMs || 340) * scale)) : 0;
 
     render();
     scrollAutoPlayFocus(stepDef);
@@ -1692,16 +1486,12 @@
       if (!hasTarget) {
         state.autoPlayIndex += 1;
         stepDef.run();
-        if (state && state.autoPlayStatus === 'running') {
-          scheduleNextAutoPlayStep();
-        }
+        if (state && state.autoPlayStatus === 'running') scheduleNextAutoPlayStep();
         return;
       }
 
       var targetEl = rootEl ? rootEl.querySelector(stepDef.target) : null;
-      if (targetEl) {
-        animateAutoCursorTo(targetEl, cursorMs);
-      }
+      if (targetEl) animateAutoCursorTo(targetEl, cursorMs);
 
       autoPlayCursorTimer = setTimeout(function () {
         if (!state || state.autoPlayStatus !== 'running') return;
@@ -1711,9 +1501,7 @@
           cursorEl.classList.remove('is-moving');
           cursorEl.classList.add('is-clicking');
         }
-        if (currentTarget) {
-          currentTarget.classList.add('sb-auto-ripple');
-        }
+        if (currentTarget) currentTarget.classList.add('sb-auto-ripple');
 
         autoPlayRippleTimer = setTimeout(function () {
           if (!state || state.autoPlayStatus !== 'running') return;
@@ -1721,106 +1509,34 @@
           if (cursorEl) cursorEl.classList.remove('is-clicking');
           state.autoPlayIndex += 1;
           stepDef.run();
-          if (state && state.autoPlayStatus === 'running') {
-            scheduleNextAutoPlayStep();
-          }
+          if (state && state.autoPlayStatus === 'running') scheduleNextAutoPlayStep();
         }, rippleMs);
       }, cursorMs);
     }, waitMs);
   }
 
-  function nextAutoPlayScene() {
-    if (!state) return;
+  function startAutoPlay() {
     clearAutoPlayTimers();
-    if (state.autoPlayIndex >= AUTOPLAY_STEPS.length) {
-      finishAutoPlay();
-      return;
-    }
-    var wasRunning = state.autoPlayStatus === 'running';
-    var stepDef = AUTOPLAY_STEPS[state.autoPlayIndex];
-    state.manualOverride = false;
-    state.scenePausedPct = 0;
-    state.autoPlayIndex += 1;
-    stepDef.run();
-    if (wasRunning && state && state.autoPlayStatus === 'running') {
-      scheduleNextAutoPlayStep();
-    } else if (state && state.autoPlayStatus === 'paused') {
-      render();
-      if (state.autoPlayIndex < AUTOPLAY_STEPS.length) {
-        scrollAutoPlayFocus(AUTOPLAY_STEPS[state.autoPlayIndex], true);
-      }
-    }
-  }
-
-  function setAutoPlaySpeed(speedVal) {
-    if (!state) return;
-    var parsed = parseFloat(speedVal);
-    if (parsed !== 0.75 && parsed !== 1 && parsed !== 1.5) parsed = 1;
-    state.autoPlaySpeed = parsed;
-    if (state.autoPlayStatus === 'running') {
-      state.scenePausedPct = 0;
-      scheduleNextAutoPlayStep();
-    } else {
-      render();
-    }
-  }
-
-  function startAutoPlay(fromBeginning) {
-    hasTriggeredViewportAutoplay = true;
-    clearAutoPlayTimers();
-    var preservedSpeed = state && state.autoPlaySpeed ? state.autoPlaySpeed : 1;
-    var wasPausedAtValidScene = !fromBeginning && state && state.autoPlayStatus === 'paused' && !state.manualOverride && state.autoPlayIndex >= 0 && state.autoPlayIndex < AUTOPLAY_STEPS.length;
-
-    if (fromBeginning || !state || state.autoPlayStatus === 'completed' || (state.tourStep === '7done' && state.autoPlayStatus === 'idle')) {
-      state = createInitialState();
-      state.autoPlaySpeed = preservedSpeed;
-      lastCursorPos = null;
-    }
-    state.tourActive = true;
-    state.showCarbonaraInvite = false;
-    if (!wasPausedAtValidScene) {
-      state.showSheetModal = false;
-    }
-    state.challengeMode = false;
-    state.manualOverride = false;
+    state = createInitialState('auto');
+    lastCursorPos = null;
     state.autoPlayStatus = 'running';
-    state.autoPlayIndex = fromBeginning ? 0 : (wasPausedAtValidScene ? state.autoPlayIndex : inferAutoPlayIndex());
-    clearToast();
+    state.autoPlayIndex = 0;
     scheduleNextAutoPlayStep();
   }
 
-  function toggleAutoPlay() {
-    if (!state) return;
-    if (state.autoPlayStatus === 'running') {
-      stopAutoPlay('paused');
-    } else if (state.autoPlayStatus === 'completed' || state.autoPlayIndex >= AUTOPLAY_STEPS.length || (state.tourStep === '7done' && state.autoPlayStatus === 'idle')) {
-      startAutoPlay(true);
-    } else {
-      startAutoPlay(false);
-    }
+  /* Pausa quando o sandbox sai da tela e retoma quando ele volta (só se a pausa foi por isso). */
+  function observarVisibilidade() {
+    if (visObserver || typeof IntersectionObserver !== 'function' || !rootEl) return;
+    visObserver = new IntersectionObserver(function (entries) {
+      if (!state || state.mode !== 'auto' || !rootEl || rootEl.hidden) return;
+      var e = entries[entries.length - 1];
+      var visivel = e.isIntersecting && e.intersectionRatio >= 0.2;
+      if (!visivel && state.autoPlayStatus === 'running') pauseAutoPlay('tela');
+      else if (visivel && state.autoPlayStatus === 'paused' && state.pausedBy === 'tela') resumeAutoPlay();
+    }, { threshold: [0, 0.2, 0.4] });
+    visObserver.observe(rootEl);
   }
 
-  function setupViewportObserver() {
-    if (!rootEl || sandboxObserver) return;
-    if (typeof IntersectionObserver !== 'function') return;
-    sandboxObserver = new IntersectionObserver(function (entries) {
-      if (hasTriggeredViewportAutoplay) return;
-      for (var i = 0; i < entries.length; i++) {
-        var entry = entries[i];
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.25) {
-          hasTriggeredViewportAutoplay = true;
-          if (state && state.autoPlayStatus === 'idle' && state.tourStep === '1' && !state.challengeMode) {
-            startAutoPlay(true);
-          }
-          if (sandboxObserver) {
-            sandboxObserver.disconnect();
-          }
-          break;
-        }
-      }
-    }, { threshold: 0.25 });
-    sandboxObserver.observe(rootEl);
-  }
 
   function downloadDemoCsv() {
     var ord = getCurrentOrder();
@@ -1853,147 +1569,43 @@
   /* ------------------------------------------------------------------------
      HTML Renderers
      ------------------------------------------------------------------------ */
-  function getStepNumber(stepId) {
-    if (stepId === '4a' || stepId === '4b') return 4;
-    if (stepId === '5a' || stepId === '5b') return 5;
-    if (stepId === '7done') return 7;
-    return parseInt(stepId, 10) || 1;
-  }
-
-  /* ---- Narrative Strip (replaces big coachmark) ---- */
-  function renderNarrativeStrip() {
-    var dict = I18N[lang] || I18N.pt;
-    var isAutoRunning = state.autoPlayStatus === 'running';
-    var isAutoMode = isAutoNarrativeActive();
-    var isAutoPaused = isAutoMode && state.autoPlayStatus === 'paused';
-
-    var autoBadgeHtml = isAutoRunning
-      ? '<span class="sb-ns-autoplay-badge"><span class="sb-autoplay-dot" aria-hidden="true"></span>' + esc(t('ns_autoplay_badge')) + '</span>'
-      : (isAutoPaused
-          ? '<span class="sb-ns-autoplay-badge is-paused">' + esc(t('ns_autoplay_paused_badge')) + '</span>'
-          : '');
-
-    if (!state.tourActive) {
+  /* ------------------------------------------------------------------------
+     Barra acima da moldura (mesmo padrão do Cassiano) e barra do navegador
+     ------------------------------------------------------------------------ */
+  function renderTopBar() {
+    var d = I18N[lang] || I18N.pt;
+    if (state.mode === 'auto') {
+      var total = AUTOPLAY_STEPS.length;
+      var idx = Math.max(0, Math.min(total - 1, state.autoPlayIndex || 0));
+      var sc = d.auto_ns_scenes[idx] || { title: '' };
+      var pausado = state.autoPlayStatus === 'paused';
       return (
-        '<div class="sb-narrative-strip sb-narrative-free">' +
-        '  <div class="sb-ns-left">' +
-        autoBadgeHtml +
-        '    <span class="sb-ns-free-label">' + esc(lang === 'en' ? 'Free Explore Mode' : 'Modo Livre — Explore à vontade') + '</span>' +
-        '  </div>' +
-        '  <div class="sb-ns-actions">' +
-        '    <button type="button" class="sb-ns-btn sb-ns-btn-primary" data-action="toggle-tour">' + esc(t('btn_resume_tour')) + '</button>' +
-        '    <button type="button" class="sb-ns-btn" data-action="restart-tour">' + esc(t('ns_restart')) + '</button>' +
+        '<div class="gcsb-tour is-auto">' +
+        '  <div class="gcsb-tour-top">' +
+        '    <p class="gcsb-agora"><span class="gcsb-agora-n sb-tabular" data-gcsb-cena>' + esc(t('scene_word')) + ' ' + (idx + 1) + '/' + total + (pausado ? ' · ' + esc(t('paused_word')) : '') + '</span> <strong>' + esc(String(sc.title).replace(/^\d+\.\s*/, '')) + '</strong></p>' +
+        '    <div class="gcsb-progresso"><div class="gcsb-barra" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + (idx + 1) + '" aria-label="' + esc(t('progress_aria')) + '"><span style="width:' + Math.round(((idx + 1) / total) * 100) + '%"></span></div></div>' +
+        '    <div class="gcsb-tour-acoes">' +
+        '      <button type="button" class="gcsb-mini" data-action="toggle-autoplay" aria-pressed="' + (pausado ? 'true' : 'false') + '">' + esc(pausado ? t('btn_resume') : t('btn_pause')) + '</button>' +
+        '      <button type="button" class="gcsb-mini sec" data-action="exit">' + esc(t('btn_exit_auto')) + '</button>' +
+        '    </div>' +
         '  </div>' +
         '</div>'
       );
     }
-
-    var nsTitle = '';
-    var nsDesc = '';
-    var sceneIdx = Math.max(0, Math.min(AUTOPLAY_STEPS.length - 1, state.autoPlayIndex || 0));
-
-    if (isAutoMode && dict.auto_ns_scenes && dict.auto_ns_scenes[sceneIdx]) {
-      nsTitle = dict.auto_ns_scenes[sceneIdx].title;
-      nsDesc = dict.auto_ns_scenes[sceneIdx].desc;
-    } else {
-      var nsData = dict.ns_steps[state.tourStep] || dict.ns_steps['1'];
-      nsTitle = nsData.title;
-      nsDesc = nsData.desc;
-
-      if (state.tourStep === '4b') {
-        var cStats = getCarbonaraStats();
-        if (cStats.doneCount === cStats.total) {
-          nsTitle = lang === 'en'
-            ? 'Step 4 of 7 — Carbonara 5/5 Ready! Send Order'
-            : 'Passo 4 de 7 — Carbonara 5/5 Pronto! Enviar Pedido';
-          nsDesc = lang === 'en'
-            ? 'All 5 Carbonara ingredients are in the cart. Click "Close / Send Order" to notify the Concierge.'
-            : 'Todos os 5 ingredientes do Carbonara estão no carrinho! Clique em "Fechar / Enviar Pedido" para enviar ao Concierge.';
-        } else if (cStats.doneCount > 0) {
-          nsTitle = lang === 'en'
-            ? 'Step 4 of 7 — Carbonara (' + cStats.doneCount + '/5) • Send or Keep Picking'
-            : 'Passo 4 de 7 — Carbonara (' + cStats.doneCount + '/5) • Continue ou Envie';
-        }
-      }
-    }
-
-    var stepNum = getStepNumber(state.tourStep);
-    var isDone = state.tourStep === '7done';
-    var isCookStep = (state.tourStep === '4a' || state.tourStep === '4b');
-    var persona = isCookStep ? t('ns_persona_cook') : t('ns_persona_admin');
-    var personaClass = isCookStep ? 'sb-ns-persona-cook' : 'sb-ns-persona-admin';
-    var pct = Math.round((stepNum / 7) * 100);
-    var prevDisabled = state.tourStep === '1' ? ' disabled' : '';
-
-    var actionBtns = '';
-    if (isAutoMode) {
-      var curSpeed = state.autoPlaySpeed || 1;
-      var speedBtns = [0.75, 1, 1.5].map(function (spd) {
-        var isAct = curSpeed === spd;
-        return '<button type="button" class="sb-speed-btn' + (isAct ? ' is-active' : '') + '" data-action="autoplay-speed" data-speed="' + spd + '" aria-pressed="' + (isAct ? 'true' : 'false') + '">' + spd + 'x</button>';
-      }).join('');
-      actionBtns =
-        '<div class="sb-speed-group" role="group" aria-label="' + esc(t('speed_label')) + '">' +
-        speedBtns +
-        '</div>' +
-        '<button type="button" class="sb-ns-btn sb-ns-btn-pause" data-action="toggle-autoplay">' +
-        (isAutoRunning ? '⏸ ' + esc(t('btn_autoplay_pause')) : '▶ ' + esc(t('btn_autoplay_resume'))) +
-        '</button>' +
-        '<button type="button" class="sb-ns-btn sb-ns-btn-primary" data-action="autoplay-next-scene">⏭ ' + esc(t('btn_next_scene')) + '</button>';
-    } else if (isDone) {
-      actionBtns =
-        '<button type="button" class="sb-ns-btn" data-action="toggle-tour">' + esc(t('ns_free')) + '</button>' +
-        '<button type="button" class="sb-ns-btn sb-ns-btn-primary" data-action="restart-tour">' + esc(t('ns_restart')) + '</button>';
-    } else {
-      actionBtns =
-        '<button type="button" class="sb-ns-btn" data-action="tour-prev"' + prevDisabled + '>' + esc(t('ns_prev')) + '</button>' +
-        '<button type="button" class="sb-ns-btn" data-action="toggle-tour">' + esc(t('ns_free')) + '</button>' +
-        '<button type="button" class="sb-ns-btn sb-ns-btn-primary" data-action="tour-next">' + esc(t('ns_skip')) + '</button>';
-    }
-
-    var badgeText = isDone ? t('ns_done_badge') : t('ns_step_of').replace('{n}', String(stepNum));
-    var sceneCountHtml = isAutoMode
-      ? '<span class="sb-ns-scene-count sb-tabular">' + esc(t('scene_word')) + ' ' + (sceneIdx + 1) + '/' + AUTOPLAY_STEPS.length + '</span>'
-      : '';
-
-    var sceneTimerHtml = '';
-    if (isAutoMode) {
-      if (isAutoRunning && sceneTimerTotalMs > 0) {
-        var elapsed = sceneTimerStartTs > 0 ? Math.max(0, Date.now() - sceneTimerStartTs) : 0;
-        var delayAttr = elapsed > 60 ? 'animation-delay:-' + elapsed + 'ms;' : '';
-        sceneTimerHtml =
-          '<div class="sb-scene-timer-track" aria-hidden="true">' +
-          '  <div class="sb-scene-timer-fill is-running" data-scene-seq="' + (state.sceneTimerSeq || 0) + '" style="animation-duration:' + Math.max(80, sceneTimerTotalMs) + 'ms;' + delayAttr + '"></div>' +
-          '</div>';
-      } else {
-        sceneTimerHtml =
-          '<div class="sb-scene-timer-track" aria-hidden="true">' +
-          '  <div class="sb-scene-timer-fill is-paused" style="width:' + Math.round(state.scenePausedPct || 0) + '%;"></div>' +
-          '</div>';
-      }
-    }
-
-    var stripClasses = 'sb-narrative-strip' +
-      (isAutoRunning ? ' is-autoplay' : '') +
-      (isAutoPaused ? ' is-auto-paused' : '') +
-      (state.challengeMode ? ' is-challenge' : '');
-
+    var n = getStepNumber(state.tourStep);
+    var completo = isCycleDone();
+    var feitos = completo ? 7 : n - 1;
+    var rotuloN = completo ? t('cycle_done') : t('step_word') + ' ' + n + ' ' + t('of_word') + ' 7';
+    var rotulo = completo ? t('cycle_done_sub') : d.steps[n - 1];
     return (
-      '<div class="' + stripClasses + '">' +
-      '  <div class="sb-ns-top">' +
-      '    <div class="sb-ns-left">' +
-      autoBadgeHtml +
-      '      <span class="sb-ns-persona ' + personaClass + '">' + esc(persona) + '</span>' +
-      '      <span class="sb-ns-badge">' + esc(badgeText) + '</span>' +
-      sceneCountHtml +
+      '<div class="gcsb-tour">' +
+      '  <div class="gcsb-tour-top">' +
+      '    <p class="gcsb-agora"><span class="gcsb-agora-n" data-gcsb-passo>' + esc(rotuloN) + '</span> <strong>' + esc(rotulo) + '</strong></p>' +
+      '    <div class="gcsb-progresso"><div class="gcsb-barra" role="progressbar" aria-valuemin="0" aria-valuemax="7" aria-valuenow="' + feitos + '" aria-label="' + esc(t('progress_aria')) + '"><span style="width:' + Math.round((feitos / 7) * 100) + '%"></span></div><span class="sb-tabular">' + feitos + '/7 ' + esc(t('done_word')) + '</span></div>' +
+      '    <div class="gcsb-tour-acoes">' +
+      (n > 1 && !completo ? '      <button type="button" class="gcsb-mini sec" data-action="tour-prev">' + esc(t('btn_back_step')) + '</button>' : '') +
+      '      <button type="button" class="gcsb-mini sec" data-action="exit">' + esc(t('btn_exit')) + '</button>' +
       '    </div>' +
-      '    <div class="sb-ns-actions">' + actionBtns + '</div>' +
-      '  </div>' +
-      '  <div class="sb-ns-progress-track"><div class="sb-ns-progress-fill" style="width:' + pct + '%"></div></div>' +
-      sceneTimerHtml +
-      '  <div class="sb-ns-body">' +
-      '    <strong class="sb-ns-title">' + esc(nsTitle) + '</strong>' +
-      '    <p class="sb-ns-desc">' + esc(nsDesc) + '</p>' +
       '  </div>' +
       '</div>'
     );
@@ -2004,30 +1616,14 @@
     var urlText = isCook ? 'concierge.demo/e/' + esc(state.activeStayCode) : 'concierge.demo/admin';
     var roleClass = isCook ? 'is-cook' : 'is-admin';
     var roleText = isCook ? t('role_cook') : t('role_admin');
-    var curNum = getStepNumber(state.tourStep);
-    var railLabels = I18N[lang].rail_steps;
-    var isAutoRunning = state.autoPlayStatus === 'running';
-
-    var railHtml = railLabels
-      .map(function (lbl, idx) {
-        var stepNum = idx + 1;
-        var cls = 'sb-rail-pill';
-        if (state.tourStep === '7done' || stepNum < curNum) cls += ' is-done';
-        else if (stepNum === curNum) cls += ' is-current';
-        return (
-          '<button type="button" class="' + cls + '" data-action="rail-step" data-step="' + stepNum + '">' +
-          '<span class="sb-rail-num">' + stepNum + '</span>' +
-          '<span>' + esc(lbl.replace(/^\d+\.\s*/, '')) + '</span>' +
-          '</button>'
-        );
-      })
-      .join('');
-
-    var isAutoPaused = state.autoPlayStatus === 'paused' && !state.manualOverride && !state.challengeMode;
-    var autoBtnLabel = isAutoRunning
-      ? '⏸ ' + esc(t('btn_autoplay_pause'))
-      : (isAutoPaused ? '▶ ' + esc(t('btn_autoplay_resume')) : '▶ ' + esc(t('btn_autoplay_watch')));
-
+    var acoes = '';
+    if (state.mode === 'concierge') {
+      acoes =
+        '  <div class="sb-chrome-actions">' +
+        '    <button type="button" class="sb-chrome-btn" data-action="reset"' + (state.resetConfirm ? ' data-confirmar="1"' : '') + '>' + esc(state.resetConfirm ? t('btn_reset_confirm') : t('btn_reset')) + '</button>' +
+        '    <button type="button" class="sb-chrome-btn sb-chrome-autoplay" data-action="watch-auto">▶ ' + esc(t('btn_watch_auto')) + '</button>' +
+        '  </div>';
+    }
     return (
       '<div class="sb-chrome">' +
       '  <div class="sb-chrome-left">' +
@@ -2040,21 +1636,19 @@
       '    </div>' +
       '    <span class="sb-role-badge ' + roleClass + '">' + esc(roleText) + '</span>' +
       '  </div>' +
-      '  <div class="sb-chrome-actions">' +
-      '    <button type="button" class="sb-chrome-btn sb-chrome-autoplay ' + (isAutoRunning ? 'is-running' : '') + '" data-action="toggle-autoplay">' +
-      autoBtnLabel +
-      '    </button>' +
-      '    <button type="button" class="sb-chrome-btn ' + (state.tourActive ? 'is-active' : '') + '" data-action="toggle-tour">' +
-      (state.tourActive ? esc(t('btn_free_explore')) : esc(t('btn_resume_tour'))) +
-      '    </button>' +
-      '    <button type="button" class="sb-chrome-btn" data-action="restart-tour">' +
-      '      ↺ ' + esc(t('btn_restart')) +
-      '    </button>' +
-      '  </div>' +
-      '</div>' +
-      '<div class="sb-step-rail" role="tablist" aria-label="Tour steps">' + railHtml + '</div>'
+      acoes +
+      '</div>'
     );
   }
+
+  /* Rótulo de campo; "*" no texto (ou obrig=true) marca o campo como obrigatório. */
+  function rotuloCampo(txt, id, obrig) {
+    var temAsterisco = /\*\s*$/.test(txt);
+    var limpo = String(txt).replace(/\s*\*\s*$/, '');
+    var marcado = obrig || temAsterisco;
+    return '<label for="' + id + '">' + esc(limpo) + (marcado ? ' <span class="sb-obrig-tag">' + esc(t('required_word')) + '</span>' : '') + '</label>';
+  }
+
 
   function renderLoginScreen() {
     var profileCards = PROFILES.map(function (p) {
@@ -2138,24 +1732,24 @@
         '    <span class="sb-badge sb-badge-amber">' + esc(lang === 'en' ? '📝 Quick setup' : '📝 Cadastro rápido') + '</span>' +
         '  </div>' +
         '  <div class="sb-form-grid">' +
-        '    <div class="sb-field sb-col-span-2">' +
-        '      <label for="sb-stay-house">' + esc(t('field_house')) + '</label>' +
+        '    <div class="sb-field sb-col-span-2 sb-campo-obrig">' +
+        '      ' + rotuloCampo(t('field_house'), 'sb-stay-house') +
         '      <input id="sb-stay-house" class="sb-input" type="text" value="' + esc(d.house) + '" required />' +
         '    </div>' +
-        '    <div class="sb-field">' +
-        '      <label for="sb-stay-guests">' + esc(t('field_guests')) + '</label>' +
+        '    <div class="sb-field sb-campo-obrig">' +
+        '      ' + rotuloCampo(t('field_guests'), 'sb-stay-guests') +
         '      <input id="sb-stay-guests" class="sb-input sb-tabular" type="number" min="1" max="30" value="' + esc(d.guests) + '" required />' +
         '    </div>' +
-        '    <div class="sb-field">' +
-        '      <label for="sb-stay-checkin">' + esc(t('field_checkin')) + '</label>' +
+        '    <div class="sb-field sb-campo-obrig">' +
+        '      ' + rotuloCampo(t('field_checkin'), 'sb-stay-checkin') +
         '      <input id="sb-stay-checkin" class="sb-input sb-tabular" type="date" value="' + esc(d.checkin) + '" required />' +
         '    </div>' +
-        '    <div class="sb-field">' +
-        '      <label for="sb-stay-checkout">' + esc(t('field_checkout')) + '</label>' +
+        '    <div class="sb-field sb-campo-obrig">' +
+        '      ' + rotuloCampo(t('field_checkout'), 'sb-stay-checkout') +
         '      <input id="sb-stay-checkout" class="sb-input sb-tabular" type="date" value="' + esc(d.checkout) + '" required />' +
         '    </div>' +
-        '    <div class="sb-field">' +
-        '      <label for="sb-stay-holder">' + esc(t('field_holder')) + '</label>' +
+        '    <div class="sb-field sb-campo-obrig">' +
+        '      ' + rotuloCampo(t('field_holder'), 'sb-stay-holder') +
         '      <input id="sb-stay-holder" class="sb-input" type="text" value="' + esc(d.holder) + '" required />' +
         '    </div>' +
         '    <div class="sb-field sb-col-span-2">' +
@@ -2369,7 +1963,7 @@
       if (!grouped[it.sup]) grouped[it.sup] = [];
       grouped[it.sup].push(it);
     });
-    var lines = ['*Trancoso Concierge — Pedido #' + ord.number + ' (' + ord.house + ')*'];
+    var lines = ['*Trancoso Concierge — ' + t('order_word') + ' #' + ord.number + ' (' + ord.house + ')*'];
     Object.keys(grouped).forEach(function (supId) {
       var sup = getSupplierObj(supId);
       lines.push('\n*[' + (lang === 'en' ? sup.en : sup.pt) + ']*');
@@ -2392,15 +1986,16 @@
       }
       var listHtml = state.orders
         .map(function (o) {
-          var badgeCls = o.status === 'finalized' ? 'sb-badge-emerald' : 'sb-badge-amber';
-          var statusLbl = o.status === 'finalized' ? t('status_finalized') : t('status_pending');
+          var badgeCls = o.status === 'finalized' ? 'sb-badge-emerald' : (o.status === 'prep' ? 'sb-badge-sky' : 'sb-badge-amber');
+          var statusLbl = o.status === 'finalized' ? t('status_finalized') : (o.status === 'prep' ? t('status_prep') : t('status_pending'));
+          var isLatest = o === latestOrder();
           var itemsCount = o.items.length;
           return (
-            '<div class="sb-card sb-card-highlight">' +
+            '<div class="sb-card' + (isLatest ? ' sb-card-highlight' : '') + '">' +
             '  <div class="sb-order-row">' +
             '    <div>' +
             '      <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
-            '        <h4 class="sb-card-title">Pedido #' + o.number + ' • ' + esc(o.house) + '</h4>' +
+            '        <h4 class="sb-card-title">' + esc(t('order_word')) + ' #' + o.number + ' • ' + esc(o.house) + '</h4>' +
             '        <span class="sb-badge ' + badgeCls + '">' + esc(statusLbl) + '</span>' +
             '      </div>' +
             '      <div class="sb-stay-meta" style="margin-top:0.35rem;margin-bottom:0;">' +
@@ -2409,8 +2004,8 @@
             '        <span class="sb-tabular">💰 ' + formatBRL(o.totalEstimate) + '</span>' +
             '      </div>' +
             '    </div>' +
-            '    <button type="button" class="sb-btn sb-btn-amber" data-action="open-order" data-order="' + esc(o.id) + '" data-tour-target="step-5a-open-order-btn">' +
-            '      ' + esc(t('btn_open_order')) + ' →' +
+            '    <button type="button" class="sb-btn sb-btn-amber" data-action="open-order" data-order="' + esc(o.id) + '"' + (isLatest ? ' data-tour-target="step-5a-open-order-btn"' : '') + '>' +
+            '      ' + esc(t('btn_open_order').replace('{n}', String(o.number))) + ' →' +
             '    </button>' +
             '  </div>' +
             '</div>'
@@ -2601,10 +2196,10 @@
         '  <form class="sb-card" id="sb-nfe-form">' +
         '    <h4 class="sb-card-title" style="margin-bottom:0.65rem !important;">' + esc(t('nfe_form_title')) + '</h4>' +
         '    <div class="sb-form-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0;">' +
-        '      <div class="sb-field"><label for="sb-nfe-sup">' + esc(t('field_supplier')) + '</label><select id="sb-nfe-sup" class="sb-select">' + supOptions + '</select></div>' +
-        '      <div class="sb-field"><label for="sb-nfe-amt">' + esc(t('field_nfe_val')) + '</label><input id="sb-nfe-amt" class="sb-input sb-tabular" type="text" value="' + esc(state.nfeDraft.amount) + '" /></div>' +
+        '      <div class="sb-field sb-campo-obrig">' + rotuloCampo(t('field_supplier'), 'sb-nfe-sup', true) + '<select id="sb-nfe-sup" class="sb-select" required>' + supOptions + '</select></div>' +
+        '      <div class="sb-field sb-campo-obrig">' + rotuloCampo(t('field_nfe_val'), 'sb-nfe-amt', true) + '<input id="sb-nfe-amt" class="sb-input sb-tabular" type="text" inputmode="decimal" required value="' + esc(state.nfeDraft.amount) + '" /></div>' +
         '      <div class="sb-field"><label for="sb-nfe-date">' + esc(t('field_nfe_date')) + '</label><input id="sb-nfe-date" class="sb-input sb-tabular" type="date" value="' + esc(state.nfeDraft.date) + '" /></div>' +
-        '      <div class="sb-field"><label for="sb-nfe-payer">' + esc(t('field_payer')) + '</label><select id="sb-nfe-payer" class="sb-select">' +
+        '      <div class="sb-field sb-campo-obrig">' + rotuloCampo(t('field_payer'), 'sb-nfe-payer', true) + '<select id="sb-nfe-payer" class="sb-select" required>' +
         '        <option value="guest"' + (state.nfeDraft.payer === 'guest' ? ' selected' : '') + '>' + esc(t('payer_guest')) + '</option>' +
         '        <option value="concierge"' + (state.nfeDraft.payer === 'concierge' ? ' selected' : '') + '>' + esc(t('payer_concierge')) + '</option>' +
         '      </select></div>' +
@@ -2629,7 +2224,7 @@
       '  <div class="sb-order-row" style="margin-bottom:0.85rem;">' +
       '    <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">' +
       '      <button type="button" class="sb-btn sb-btn-outline sb-btn-sm" data-action="back-orders-list">' + esc(t('btn_back_list')) + '</button>' +
-      '      <h4 class="sb-card-title">Pedido #' + ord.number + ' • ' + esc(ord.house) + '</h4>' +
+      '      <h4 class="sb-card-title">' + esc(t('order_word')) + ' #' + ord.number + ' • ' + esc(ord.house) + '</h4>' +
       '      ' + finalBadge +
       '    </div>' +
       '    <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
@@ -2679,37 +2274,10 @@
     );
   }
 
-  /* ---- Carbonara Invite Overlay (after Auto-Play completes) ---- */
-  function renderCarbonaraInviteModal() {
-    if (!state.showCarbonaraInvite) return '';
-    return (
-      '<div class="sb-invite-backdrop" role="dialog" aria-modal="true" aria-labelledby="sb-invite-title">' +
-      '  <div class="sb-invite-card">' +
-      '    <button type="button" class="sb-invite-close" aria-label="Fechar" data-action="dismiss-invite">✕</button>' +
-      '    <div class="sb-invite-badge">🍝 ' + esc(lang === 'en' ? 'Interactive Challenge' : 'Desafio Interativo') + '</div>' +
-      '    <h3 class="sb-invite-title" id="sb-invite-title">' + esc(t('invite_title')) + '</h3>' +
-      '    <p class="sb-invite-desc">' + esc(t('invite_desc')) + '</p>' +
-      '    <div class="sb-invite-ingredients">' +
-      CARBONARA_META.map(function (cm) {
-        return '<span class="sb-invite-ing-pill">✓ ' + esc(lang === 'en' ? cm.shortEn : cm.shortPt) + '</span>';
-      }).join('') +
-      '    </div>' +
-      '    <div class="sb-invite-actions">' +
-      '      <button type="button" class="sb-btn sb-btn-amber sb-invite-primary" data-action="start-carbonara-challenge">' + esc(t('invite_btn_start')) + '</button>' +
-      '      <div class="sb-invite-secondary-row">' +
-      '        <button type="button" class="sb-btn sb-btn-outline sb-btn-sm" data-action="open-sheet-preview">' + esc(t('invite_btn_preview')) + '</button>' +
-      '        <button type="button" class="sb-btn sb-btn-outline sb-btn-sm" data-action="restart-autoplay">' + esc(t('invite_btn_rewatch')) + '</button>' +
-      '      </div>' +
-      '    </div>' +
-      '  </div>' +
-      '</div>'
-    );
-  }
-
   /* ---- Authentic Excel-Style Sheet Preview Modal ---- */
   function renderSheetPreviewModal() {
     if (!state.showSheetModal) return '';
-    var ord = getCurrentOrder() || (state.orders.length ? state.orders[0] : null);
+    var ord = getCurrentOrder() || latestOrder();
     if (!ord) return '';
 
     var orderSupIds = [];
@@ -2860,42 +2428,88 @@
     );
   }
 
-  /* ---- Micro-Balloon (compact, 1-line tip, points to the target button) ---- */
+  /* ---- Balão do guia (formato do gui-balao do Cassiano), sempre dentro do palco ---- */
+  function textoPasso() {
+    var d = I18N[lang] || I18N.pt;
+    if (state.tourStep === '4b') {
+      var c = getCarbonaraStats();
+      return c.doneCount === c.total ? d.g_4b_full : d.g_4b_partial.replace('{n}', String(c.doneCount));
+    }
+    var ord = latestOrder();
+    return (d.g_steps[state.tourStep] || d.g_steps['1']).replace('{n}', String(ord ? ord.number : 1));
+  }
+
   function renderMicroBalloon() {
-    if (!state.tourActive || state.showCarbonaraInvite || state.showSheetModal) {
-      return '<div class="sb-coachmark is-hidden" id="sb-coachmark"></div>';
+    if (!state || state.showSheetModal) return '';
+    var d = I18N[lang] || I18N.pt;
+    var abre = '<aside class="sb-coachmark" id="sb-coachmark" data-placement="bottom" aria-live="polite">' +
+      '<div class="sb-coachmark-arrow" aria-hidden="true"></div>';
+    if (state.mode === 'auto') {
+      var idx = Math.max(0, Math.min(AUTOPLAY_STEPS.length - 1, state.autoPlayIndex || 0));
+      var sc = d.auto_ns_scenes[idx];
+      if (!sc || !AUTOPLAY_STEPS[idx].target) return '';
+      return abre +
+        '<span class="sb-bal-etapa">' + esc(sc.mb) + '</span>' +
+        '<p class="sb-bal-texto">' + esc(sc.desc) + '</p>' +
+        '</aside>';
     }
-    var dict = I18N[lang] || I18N.pt;
-    var mbText = '';
-
-    if (isAutoNarrativeActive() && dict.auto_ns_scenes) {
-      var sceneIdx = Math.max(0, Math.min(AUTOPLAY_STEPS.length - 1, state.autoPlayIndex || 0));
-      mbText = (dict.auto_ns_scenes[sceneIdx] && dict.auto_ns_scenes[sceneIdx].mb) || dict.mb_steps[state.tourStep];
-    } else {
-      mbText = dict.mb_steps[state.tourStep] || dict.mb_steps['1'];
-      if (state.tourStep === '4b') {
-        var cStats = getCarbonaraStats();
-        if (cStats.doneCount === cStats.total) {
-          mbText = lang === 'en' ? '📩 5/5 Carbonara! Send order' : '📩 5/5 Carbonara! Envie o pedido';
-        } else if (cStats.doneCount > 0) {
-          mbText = lang === 'en'
-            ? '🍝 ' + cStats.doneCount + '/5 Carbonara — pick more or send!'
-            : '🍝 ' + cStats.doneCount + '/5 Carbonara — continue ou envie!';
-        }
-      }
+    if (state.helpDone) {
+      return abre.replace('data-placement="bottom"', 'data-placement="center"') +
+        '<span class="sb-bal-etapa">' + esc(t('cycle_done')) + '</span>' +
+        '<p class="sb-bal-texto">' + d.g_done + '</p>' +
+        '<div class="sb-bal-acoes"><button type="button" class="sb-bal-btn prim" data-action="guide-ok">' + esc(t('g_ok')) + '</button></div>' +
+        '</aside>';
     }
+    if (state.guideOff || isCycleDone() || state.guideDismissed[state.tourStep]) return '';
+    var n = getStepNumber(state.tourStep);
+    return abre +
+      '<span class="sb-bal-etapa">' + esc(t('step_word') + ' ' + n + ' ' + t('of_word') + ' 7 · ' + d.steps[n - 1]) + '</span>' +
+      '<p class="sb-bal-texto" data-bal-texto>' + textoPasso() + '</p>' +
+      '<div class="sb-bal-acoes" data-bal-acoes>' +
+      '<button type="button" class="sb-bal-btn prim" data-action="guide-ok">' + esc(t('g_ok')) + '</button>' +
+      '<button type="button" class="sb-bal-btn" data-action="guide-skip">' + esc(t('g_skip')) + '</button>' +
+      '</div>' +
+      '</aside>';
+  }
 
+  /* Alvo do passo não está na tela atual (o visitante navegou): o balão oferece voltar ao passo. */
+  function ajustarBalaoSemAlvo(cm) {
+    if (!cm || state.mode !== 'concierge' || state.helpDone) return;
+    var n = getStepNumber(state.tourStep);
+    var texto = cm.querySelector('[data-bal-texto]');
+    var acoes = cm.querySelector('[data-bal-acoes]');
+    if (!texto || !acoes) return;
+    texto.textContent = t('g_other_screen');
+    acoes.innerHTML =
+      '<button type="button" class="sb-bal-btn prim" data-action="guide-return">' + esc(t('g_back_to_step').replace('{n}', String(n))) + '</button>' +
+      '<button type="button" class="sb-bal-btn" data-action="guide-skip">' + esc(t('g_skip')) + '</button>';
+  }
+
+  function renderFesta() {
+    if (!state || state.mode !== 'concierge' || !state.festa) return '';
+    var d = I18N[lang] || I18N.pt;
+    var n = state.festa;
+    var botao = n === 7
+      ? '<button type="button" class="sb-bal-btn" data-action="festa-restart">' + esc(t('festa_restart')) + '</button>'
+      : '<button type="button" class="sb-bal-btn" data-action="festa-go">' + esc(t('g_go_step').replace('{n}', String(n + 1))) + '</button>';
     return (
-      '<aside class="sb-coachmark sb-coachmark-micro" id="sb-coachmark" role="tooltip" aria-live="polite" data-placement="bottom">' +
-      '  <div class="sb-coachmark-arrow" aria-hidden="true"></div>' +
-      '  <span class="sb-mb-text">' + esc(mbText) + '</span>' +
-      '</aside>'
+      '<div class="sb-festa" role="status">' +
+      '  <span class="sb-festa-txt">' + esc(d.festa[String(n)] || '') + '</span>' +
+      botao +
+      '  <button type="button" class="sb-bal-btn" data-action="festa-close">' + esc(t('g_close')) + '</button>' +
+      '</div>'
     );
   }
 
+  function renderMeGuie() {
+    if (!state || state.mode !== 'concierge') return '';
+    return '<button type="button" class="sb-me-guie" data-action="guide-help" aria-label="' + esc(t('g_help_aria')) + '"><span>' + esc(t('g_help')) + '</span></button>';
+  }
+
+
   /* ---- Animated Visual Cursor (Auto-Play only) ---- */
   function renderAutoCursor() {
-    if (!state || state.autoPlayStatus !== 'running' || state.showCarbonaraInvite || state.showSheetModal) {
+    if (!state || state.autoPlayStatus !== 'running' || state.showSheetModal) {
       return '';
     }
     return (
@@ -2909,14 +2523,17 @@
   }
 
   /* ------------------------------------------------------------------------
-     Coachmark (Micro-Balloon) Positioning Engine
-     Guarantees balloon never covers target button or any inputs
+     Alvo do passo, posição do balão e rolagem (dentro do palco e, só por ação
+     do visitante, da página)
      ------------------------------------------------------------------------ */
+  function q(sel) { return rootEl ? rootEl.querySelector(sel) : null; }
+
   function getActiveTargetSelector() {
-    if (isAutoNarrativeActive()) {
+    if (!state) return null;
+    if (state.mode === 'auto') {
       var sceneIdx = Math.max(0, Math.min(AUTOPLAY_STEPS.length - 1, state.autoPlayIndex || 0));
       var scene = AUTOPLAY_STEPS[sceneIdx];
-      if (scene && scene.target) return scene.target;
+      return scene && scene.target ? scene.target : null;
     }
     switch (state.tourStep) {
       case '1': return '[data-tour-target="step-1-login-btn"]';
@@ -2928,470 +2545,356 @@
       case '5b': return '[data-tour-target="step-5b-approve-btn"]';
       case '6': return '[data-tour-target="step-6-attach-nfe-btn"]';
       case '7': return '[data-tour-target="step-7-close-order-btn"]';
-      case '7done': return '[data-tour-target="step-7done-xlsx-card"]';
+      case '7done': return state.sheetSeen ? null : '[data-action="open-sheet-preview"]';
       default: return null;
     }
   }
 
+  function alvoAtual() {
+    if (!state || state.showSheetModal) return null;
+    var sel = getActiveTargetSelector();
+    var el = sel ? q('.sb-stage ' + sel) : null;
+    if (!el) return null;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? el : null;
+  }
+
   function rectsOverlap(a, b, pad) {
     var p = pad || 0;
-    return !(
-      a.right + p <= b.left ||
-      a.left - p >= b.right ||
-      a.bottom + p <= b.top ||
-      a.top - p >= b.bottom
-    );
+    return !(a.r + p <= b.l || a.l - p >= b.r || a.b + p <= b.t || a.t - p >= b.b);
   }
 
-  function positionCoachmark() {
-    if (!rootEl || !state || !state.tourActive || state.showCarbonaraInvite || state.showSheetModal) return;
-    var stage = rootEl.querySelector('.sb-stage');
-    var cm = rootEl.querySelector('#sb-coachmark');
-    if (!stage || !cm) return;
-
-    rootEl.querySelectorAll('.sb-tour-highlight').forEach(function (el) {
-      el.classList.remove('sb-tour-highlight');
-    });
-
-    var selector = getActiveTargetSelector();
-    var target = selector ? rootEl.querySelector(selector) : null;
-    if (!target) {
-      cm.setAttribute('data-placement', 'center');
-      cm.style.top = '10px';
-      cm.style.left = '10px';
-      return;
-    }
-
-    target.classList.add('sb-tour-highlight');
-
-    var stageRect = stage.getBoundingClientRect();
-    var tRect = target.getBoundingClientRect();
-    var cmRect = cm.getBoundingClientRect();
-    var cw = cmRect.width || 240;
-    var ch = cmRect.height || 42;
-    var vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-    var vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    var margin = 8;
-    var inItemCard = !!target.closest('.sb-item-card');
-    var isSupTab = target.classList.contains('sb-sup-tab');
-    var isSheetBtn = target.getAttribute('data-action') === 'open-sheet-preview';
-    var isNfeBtn = target.getAttribute('data-tour-target') === 'step-6-attach-nfe-btn';
-    var gap = inItemCard ? 19 : 10;
-
-    var stScrollTop = stage.scrollTop || 0;
-    var stScrollLeft = stage.scrollLeft || 0;
-    var stageVisW = stage.clientWidth || stageRect.width;
-    var stageVisH = stage.clientHeight || stageRect.height;
-
-    var tLeft = tRect.left - stageRect.left + stScrollLeft;
-    var tTop = tRect.top - stageRect.top + stScrollTop;
-    var tRight = tLeft + tRect.width;
-    var tBottom = tTop + tRect.height;
-    var tCenterX = tLeft + tRect.width / 2;
-    var tCenterY = tTop + tRect.height / 2;
-
-    var waBtn = document.getElementById('floating-whatsapp-btn');
-    var waRect = waBtn ? waBtn.getBoundingClientRect() : null;
-
-    // Gather all interactive controls, item cards & toast to avoid overlapping (excluding target itself)
-    var controlRects = [];
-    rootEl.querySelectorAll('input, select, textarea, button, .sb-qty-val, .sb-fin-card, .sb-nfe-preview, .sb-item-card, .sb-toast, .sb-phase-box').forEach(function (el) {
-      if (el === target || target.contains(el)) return;
-      if (el.contains(target) && !el.classList.contains('sb-item-card')) return;
-      var r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) controlRects.push(r);
-    });
-
-    var vpMinLeft = Math.max(stScrollLeft + 8, margin - stageRect.left + stScrollLeft);
-    var vpMaxLeft = Math.min(stScrollLeft + stageVisW - cw - 8, vw - margin - cw - stageRect.left + stScrollLeft);
-    if (vpMaxLeft < vpMinLeft) {
-      vpMinLeft = margin - stageRect.left + stScrollLeft;
-      vpMaxLeft = vw - margin - cw - stageRect.left + stScrollLeft;
-    }
-    var stageMinTop = stScrollTop + 8;
-    var stageMaxTop = Math.max(stageMinTop, stScrollTop + stageVisH - ch - 8);
-    var vpMinTop = Math.max(stageMinTop, margin - stageRect.top + stScrollTop);
-    var vpMaxTop = Math.min(stageMaxTop, vh - margin - ch - stageRect.top + stScrollTop);
-    if (vpMaxTop < vpMinTop) {
-      vpMinTop = stageMinTop;
-      vpMaxTop = stageMaxTop;
-    }
-
-    function clamp(val, min, max) {
-      if (max < min) return min;
-      return Math.max(min, Math.min(max, val));
-    }
-
-    var isMobile = vw <= 640;
-    var order;
-    if (isSupTab) {
-      order = ['bottom', 'top', 'left', 'right'];
-    } else if (isSheetBtn || isNfeBtn) {
-      order = isMobile ? ['bottom', 'top'] : ['bottom', 'left', 'top', 'right'];
-    } else if (isMobile) {
-      order = ['bottom', 'top'];
-    } else if (inItemCard) {
-      order = ['bottom', 'top', 'left', 'right'];
-    } else {
-      order = ['top', 'bottom', 'left', 'right'];
-    }
-    var candidates = [];
-
-    order.forEach(function (dir) {
-      var candLeft, candTop;
-      if (dir === 'bottom') {
-        candTop = tBottom + gap;
-        candLeft = clamp(tCenterX - cw / 2, vpMinLeft, vpMaxLeft);
-        if (waRect && stageRect.left + candLeft - stScrollLeft + cw > waRect.left - 8 && stageRect.top + candTop - stScrollTop + ch > waRect.top - 8) {
-          candLeft = clamp(waRect.left - stageRect.left + stScrollLeft - cw - 10, vpMinLeft, vpMaxLeft);
-        }
-      } else if (dir === 'top') {
-        candTop = tTop - ch - gap;
-        candLeft = clamp(tCenterX - cw / 2, vpMinLeft, vpMaxLeft);
-      } else if (dir === 'right') {
-        candLeft = tRight + gap;
-        candTop = clamp(tCenterY - ch / 2, vpMinTop, vpMaxTop);
-      } else {
-        candLeft = tLeft - cw - gap;
-        candTop = clamp(tCenterY - ch / 2, vpMinTop, vpMaxTop);
-      }
-
-      var absBox = {
-        left: stageRect.left + candLeft - stScrollLeft,
-        top: stageRect.top + candTop - stScrollTop,
-        right: stageRect.left + candLeft - stScrollLeft + cw,
-        bottom: stageRect.top + candTop - stScrollTop + ch
-      };
-
-      var inVp =
-        absBox.left >= margin - 1 &&
-        absBox.right <= vw - margin + 1 &&
-        absBox.top >= margin - 1 &&
-        absBox.bottom <= vh - margin + 1;
-
-      var inStage =
-        candLeft >= stScrollLeft + 6 &&
-        candLeft + cw <= stScrollLeft + stageVisW - 6 &&
-        candTop >= stScrollTop + 6 &&
-        candTop + ch <= stScrollTop + stageVisH - 6;
-
-      var overlapsTarget = rectsOverlap(absBox, tRect, 6);
-      var overlapsWa = waRect ? rectsOverlap(absBox, waRect, 6) : false;
-
-      // Count how many interactive controls this overlaps
-      var overlapsControls = 0;
-      controlRects.forEach(function (cr) {
-        if (rectsOverlap(absBox, cr, 3)) overlapsControls++;
-      });
-
-      candidates.push({
-        dir: dir,
-        left: candLeft,
-        top: candTop,
-        absBox: absBox,
-        inVp: inVp,
-        inStage: inStage,
-        overlapsTarget: overlapsTarget,
-        overlapsWa: overlapsWa,
-        overlapsControls: overlapsControls,
-        score: (inVp ? 100 : 0) + (inStage ? 40 : 0) + (!overlapsTarget ? 60 : 0) + (!overlapsWa ? 80 : 0) + (-overlapsControls * 90)
-      });
-    });
-
-    candidates.sort(function (a, b) {
-      return b.score - a.score;
-    });
-
-    var best = candidates[0];
-    var finalLeft = best.left;
-    var finalTop = best.top;
-    var finalDir = best.dir;
-
-    if (!best.inVp && !(best.inStage && best.overlapsControls === 0)) {
-      var spaceAbove = tTop - stageMinTop;
-      var spaceBelow = stScrollTop + stageVisH - 8 - tBottom;
-      if (spaceAbove >= ch + gap && spaceAbove > spaceBelow && !isSupTab && !isSheetBtn) {
-        finalDir = 'top';
-        finalTop = clamp(tTop - ch - gap, stageMinTop, Math.max(stageMinTop, tTop - ch - 8));
-      } else {
-        finalDir = 'bottom';
-        finalTop = clamp(tBottom + gap, tBottom + 8, Math.max(tBottom + 8, stageMaxTop));
-      }
-      finalLeft = clamp(tCenterX - cw / 2, vpMinLeft, vpMaxLeft);
-    }
-
-    cm.setAttribute('data-placement', finalDir);
-    cm.style.left = Math.round(finalLeft) + 'px';
-    cm.style.top = Math.round(finalTop) + 'px';
-
-    if (finalDir === 'top' || finalDir === 'bottom') {
-      var arrowX = clamp(tCenterX - finalLeft, 16, cw - 16);
-      cm.style.setProperty('--arrow-left', Math.round(arrowX) + 'px');
-    } else {
-      var arrowY = clamp(tCenterY - finalTop, 16, ch - 16);
-      cm.style.setProperty('--arrow-top', Math.round(arrowY) + 'px');
-    }
+  /* Retângulo do elemento em coordenadas do conteúdo do palco (o palco é o contêiner de rolagem). */
+  function rectNoPalco(el, stage) {
+    var sR = stage.getBoundingClientRect();
+    var r = el.getBoundingClientRect();
+    return {
+      l: r.left - sR.left - stage.clientLeft + stage.scrollLeft,
+      t: r.top - sR.top - stage.clientTop + stage.scrollTop,
+      w: r.width,
+      h: r.height
+    };
   }
 
-  function schedulePositionCoachmark() {
-    if (rafPosId !== null) return;
-    rafPosId = requestAnimationFrame(function () {
-      rafPosId = null;
-      positionCoachmark();
-    });
+  function caixa(l, t, w, h) { return { l: l, t: t, r: l + w, b: t + h }; }
+
+  function clamp(val, min, max) {
+    if (max < min) return min;
+    return Math.max(min, Math.min(max, val));
   }
 
-  function applyAutoStageHeight() {
+  function alvoFixoNoPalco(alvo) {
+    var bar = alvo && alvo.closest('.sb-bottom-summary');
+    return !!(bar && window.getComputedStyle(bar).position === 'sticky');
+  }
+
+  /* Espaço livre no canto de baixo do palco (o "Me guie" fica ali). */
+  function reservaBaixo() {
+    return state && state.mode === 'concierge' ? 60 : 8;
+  }
+
+  /* Destaque amarelo no alvo + balão com seta apontando para ele. stDestino: scrollTop final do palco. */
+  function posicionarBalao(stDestino) {
     if (!rootEl || !state) return;
-    var shell = rootEl.querySelector('.sb-shell');
-    var strip = rootEl.querySelector('.sb-narrative-strip');
-    if (!shell || !strip) return;
-    if (!isAutoNarrativeActive()) {
-      shell.style.removeProperty('--sb-stage-max-h');
+    var stage = q('.sb-stage');
+    if (!stage) return;
+    rootEl.querySelectorAll('.sb-tour-highlight').forEach(function (el) { el.classList.remove('sb-tour-highlight'); });
+    var alvo = alvoAtual();
+    if (alvo && (state.mode === 'auto' || !state.guideOff)) alvo.classList.add('sb-tour-highlight');
+
+    var cm = q('#sb-coachmark');
+    if (!cm) return;
+    if (!alvo) ajustarBalaoSemAlvo(cm);
+
+    var sw = stage.clientWidth;
+    var sh = stage.clientHeight;
+    var sl = stage.scrollLeft;
+    var st = typeof stDestino === 'number' ? stDestino : stage.scrollTop;
+    cm.style.maxWidth = Math.max(180, Math.min(320, sw - 16)) + 'px';
+    var cw = cm.offsetWidth;
+    var ch = cm.offsetHeight;
+    var M = 8;
+    var vis = { l: sl + M, t: st + M, r: sl + sw - M, b: st + sh - M };
+
+    if (!alvo) {
+      cm.setAttribute('data-placement', 'center');
+      cm.style.left = Math.round(sl + Math.max(M, (sw - cw) / 2)) + 'px';
+      cm.style.top = Math.round(st + 12) + 'px';
       return;
     }
-    var vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    var shellRect = shell.getBoundingClientRect();
-    var stripRect = strip.getBoundingClientRect();
-    var headerSpan = stripRect.bottom - shellRect.top;
-    var anchorFitsHeader = headerSpan <= vh * 0.46;
-    var usedTop = anchorFitsHeader ? headerSpan : stripRect.height;
-    var maxStageH = Math.max(300, Math.round(vh - usedTop - 18));
-    shell.style.setProperty('--sb-stage-max-h', maxStageH + 'px');
-  }
 
-  function scrollPageAnchorIntoView(anchorEl, offsetVal, isFastTest) {
-    if (!anchorEl) return;
-    var isLocoSmooth =
-      document.documentElement.classList.contains('has-scroll-smooth') &&
-      typeof scroll !== 'undefined' &&
-      scroll &&
-      typeof scroll.scrollTo === 'function';
-    if (isLocoSmooth) {
-      try {
-        if (typeof scroll.update === 'function') scroll.update();
-        if (typeof scroll.start === 'function') scroll.start();
-        scroll.scrollTo(anchorEl, {
-          offset: offsetVal,
-          duration: isFastTest ? 10 : 340,
-          disableLerp: isFastTest
-        });
-      } catch (e) {}
+    var a = rectNoPalco(alvo, stage);
+    var ab = caixa(a.l, a.t, a.w, a.h);
+    var gap = 12;
+
+    // Obstáculos: controles do palco, o "Me guie", a comemoração, o aviso e os botões fixos da página.
+    var sR = stage.getBoundingClientRect();
+    var obst = [];
+    rootEl.querySelectorAll('.sb-stage button, .sb-stage input, .sb-stage select, .sb-stage .sb-check-item').forEach(function (el) {
+      if (el === alvo || alvo.contains(el) || el.contains(alvo) || cm.contains(el)) return;
+      var r = rectNoPalco(el, stage);
+      if (r.w > 0 && r.h > 0) obst.push({ b: caixa(r.l, r.t, r.w, r.h), peso: 40 });
+    });
+    var fixos = '.sb-me-guie, .sb-festa, .sb-toast, .btn-hamburger, #floating-whatsapp-btn:not(.is-cover-hidden), #floating-iamigo-btn:not(.is-cover-hidden), #iamigo-callout:not(.is-cover-hidden)';
+    document.querySelectorAll(fixos).forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0 || window.getComputedStyle(el).visibility === 'hidden') return;
+      var l = r.left - sR.left - stage.clientLeft + sl;
+      var tt = r.top - sR.top - stage.clientTop + st;
+      obst.push({ b: caixa(l, tt, r.width, r.height), peso: 120 });
+    });
+
+    var alvoVisivel = ab.b > vis.t && ab.t < vis.b;
+    var cx = a.l + a.w / 2;
+    var leftC = clamp(cx - cw / 2, vis.l, vis.r - cw);
+    var cands = [
+      { lado: 'bottom', l: leftC, t: ab.b + gap },
+      { lado: 'top', l: leftC, t: ab.t - ch - gap }
+    ];
+    if (sw >= 640 && !alvoFixoNoPalco(alvo)) {
+      var topoLado = clamp(a.t + a.h / 2 - ch / 2, vis.t, vis.b - ch);
+      cands.push({ lado: 'right', l: ab.r + gap, t: topoLado });
+      cands.push({ lado: 'left', l: ab.l - cw - gap, t: topoLado });
+    }
+    cands.forEach(function (c, i) {
+      var b = caixa(c.l, c.t, cw, ch);
+      var dentro = b.l >= vis.l - 1 && b.r <= vis.r + 1 && b.t >= vis.t - 1 && b.b <= vis.b + 1;
+      var pts = (dentro ? 1000 : 0) - (rectsOverlap(b, ab, 4) ? 3000 : 0) - i * 3;
+      obst.forEach(function (o) { if (rectsOverlap(b, o.b, 2)) pts -= o.peso; });
+      c.pts = pts;
+      c.dentro = dentro;
+    });
+    cands.sort(function (x, y) { return y.pts - x.pts; });
+    var best = cands[0];
+    var fl = best.l;
+    var ft = best.t;
+    var lado = best.lado;
+    if (!best.dentro && alvoVisivel) {
+      // Nada cabe inteiro: prende o balão na área visível, do lado com mais espaço, sem cobrir o alvo.
+      var espacoCima = ab.t - vis.t;
+      var espacoBaixo = vis.b - ab.b;
+      lado = espacoBaixo >= espacoCima ? 'bottom' : 'top';
+      fl = leftC;
+      ft = lado === 'bottom' ? clamp(ab.b + gap, vis.t, vis.b - ch) : clamp(ab.t - ch - gap, vis.t, vis.b - ch);
+      if (rectsOverlap(caixa(fl, ft, cw, ch), ab, 2)) ft = lado === 'bottom' ? ab.b + gap : ab.t - ch - gap;
+    }
+
+    cm.setAttribute('data-placement', lado);
+    cm.style.left = Math.round(fl) + 'px';
+    cm.style.top = Math.round(ft) + 'px';
+    if (lado === 'top' || lado === 'bottom') {
+      cm.style.setProperty('--arrow-left', Math.round(clamp(cx - fl, 16, cw - 16)) + 'px');
     } else {
-      var aRect = anchorEl.getBoundingClientRect();
-      var targetScrollY = Math.max(0, Math.round((window.scrollY || window.pageYOffset || 0) + aRect.top + offsetVal));
-      try {
-        window.scrollTo({ top: targetScrollY, behavior: isFastTest ? 'auto' : 'smooth' });
-      } catch (e) {
-        window.scrollTo(0, targetScrollY);
-      }
+      cm.style.setProperty('--arrow-top', Math.round(clamp(a.t + a.h / 2 - ft, 16, ch - 16)) + 'px');
     }
   }
 
-  function scrollOverlayIntoView(selector) {
-    if (!rootEl || !selector) return;
-    var doScroll = function () {
-      if (!rootEl) return;
-      var stage = rootEl.querySelector('.sb-stage');
-      var shell = rootEl.querySelector('.sb-shell');
-      var strip = rootEl.querySelector('.sb-narrative-strip');
-      if (isAutoNarrativeActive() && stage) {
-        stage.scrollTop = 0;
-        var vhAuto = window.innerHeight || document.documentElement.clientHeight || 800;
-        var isFastAuto = getAutoPlayScale() < 0.25;
-        if (shell && strip) {
-          var shR = shell.getBoundingClientRect();
-          var stR = strip.getBoundingClientRect();
-          var anchorEl = (stR.bottom - shR.top) <= vhAuto * 0.46 ? shell : strip;
-          var aR = anchorEl.getBoundingClientRect();
-          if (stR.top < 6 || stR.bottom > vhAuto * 0.6 || aR.top < 4 || aR.top > 24) {
-            scrollPageAnchorIntoView(anchorEl, -8, isFastAuto);
-          }
-        }
+  function agendarBalao() {
+    if (rafBalao !== null) return;
+    rafBalao = requestAnimationFrame(function () {
+      rafBalao = null;
+      posicionarBalao();
+    });
+  }
+
+  /* Rola só DENTRO do palco para mostrar o alvo (e o espaço do balão). Devolve o scrollTop final. */
+  function rolarPalcoAte(alvo, extra, suave) {
+    var stage = q('.sb-stage');
+    if (!stage) return 0;
+    var st = stage.scrollTop;
+    if (!alvo || alvoFixoNoPalco(alvo)) return st;
+    var cm = q('#sb-coachmark');
+    var ch = cm ? cm.offsetHeight + 16 : 0;
+    var a = rectNoPalco(alvo, stage);
+    var topo = a.t - 12;
+    var base = a.t + a.h + 12;
+    if (extra) {
+      var e = rectNoPalco(extra, stage);
+      topo = Math.min(topo, e.t - 12);
+      base = Math.max(base, e.t + e.h + 12);
+    }
+    var H = stage.clientHeight - reservaBaixo();
+    function cabeEm(s, t0, b0) { return t0 >= s && b0 <= s + H; }
+    // Já está bom: alvo visível e espaço para o balão embaixo ou em cima.
+    if (cabeEm(st, topo, base) && (cabeEm(st, topo, base + ch) || cabeEm(st, topo - ch, base))) return st;
+    function destinoPara(t0, b0) {
+      if (b0 - t0 > H) return t0;
+      if (t0 < st) return t0;
+      if (b0 > st + H) return b0 - H;
+      return st;
+    }
+    var d1 = destinoPara(topo, base + ch);
+    var d2 = destinoPara(topo - ch, base);
+    var destino = Math.abs(d1 - st) <= Math.abs(d2 - st) ? d1 : d2;
+    destino = Math.round(clamp(destino, 0, Math.max(0, stage.scrollHeight - stage.clientHeight)));
+    if (destino !== st) {
+      try { stage.scrollTo({ top: destino, behavior: suave && !reduzido ? 'smooth' : 'auto' }); } catch (err) { stage.scrollTop = destino; }
+    }
+    return destino;
+  }
+
+  function scrollAutoPlayFocus(stepDef) {
+    var stage = q('.sb-stage');
+    if (!stage || !state) return;
+    if (stepDef.focusOverlay || state.showSheetModal) {
+      stage.scrollTop = 0;
+      posicionarBalao();
+      return;
+    }
+    var target = stepDef.target ? q(stepDef.target) : null;
+    var extra = stepDef.focusExtra ? q(stepDef.focusExtra) : null;
+    var destino = rolarPalcoAte(target, extra, getAutoPlayScale() >= 0.25);
+    posicionarBalao(destino);
+  }
+
+  /* Botão fixo do menu (celular) cobre o topo da tela: a moldura fica abaixo dele. */
+  function reservaTopo() {
+    var h = document.querySelector('.btn-hamburger');
+    if (!h) return 0;
+    var r = h.getBoundingClientRect();
+    var cs = window.getComputedStyle(h);
+    if (r.width === 0 || cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05 || r.top > 120 || r.bottom <= 0) return 0;
+    return Math.round(r.bottom + 6);
+  }
+
+  function rolarPagina(el, offset) {
+    var loco = document.documentElement.classList.contains('has-scroll-smooth') &&
+      typeof scroll !== 'undefined' && scroll && typeof scroll.scrollTo === 'function';
+    try {
+      if (loco) {
+        if (typeof scroll.update === 'function') scroll.update();
+        scroll.scrollTo(el, { offset: offset, duration: reduzido ? 10 : 700, disableLerp: reduzido });
         return;
       }
-      var el = rootEl.querySelector(selector);
-      if (!el) return;
       var r = el.getBoundingClientRect();
-      var vh = window.innerHeight || document.documentElement.clientHeight || 800;
-      if (r.top < 16 || r.bottom > vh - 16) {
-        var isFastTest = getAutoPlayScale() < 0.25;
-        var isLocoSmooth =
-          document.documentElement.classList.contains('has-scroll-smooth') &&
-          typeof scroll !== 'undefined' &&
-          scroll &&
-          typeof scroll.scrollTo === 'function';
-        if (isLocoSmooth) {
-          try {
-            if (typeof scroll.update === 'function') scroll.update();
-            scroll.scrollTo(el, {
-              offset: -Math.max(24, Math.round((vh - Math.min(r.height, vh - 48)) / 2)),
-              duration: isFastTest ? 10 : 220,
-              disableLerp: true
-            });
-          } catch (e) {}
-        } else {
-          var targetY = Math.max(0, Math.round((window.scrollY || window.pageYOffset || 0) + r.top - Math.max(16, Math.round((vh - Math.min(r.height, vh - 32)) / 2))));
-          try {
-            window.scrollTo({ top: targetY, behavior: isFastTest ? 'auto' : 'smooth' });
-          } catch (e) {
-            window.scrollTo(0, targetY);
-          }
-        }
-      }
-    };
-    doScroll();
-    setTimeout(doScroll, 50);
+      var y = Math.max(0, Math.round((window.scrollY || window.pageYOffset || 0) + r.top + offset));
+      window.scrollTo({ top: y, behavior: reduzido ? 'auto' : 'smooth' });
+    } catch (e) {
+      el.scrollIntoView();
+    }
   }
 
-  function scrollAutoPlayFocus(stepDef, allowPaused) {
-    if (!rootEl || !state) return;
-    if (state.autoPlayStatus !== 'running' && !(allowPaused && state.autoPlayStatus === 'paused')) return;
-    if (stepDef && stepDef.focusOverlay) {
-      scrollOverlayIntoView(stepDef.focusOverlay);
+  function piscar(el) {
+    if (!el) return;
+    el.classList.add('sb-foco');
+    setTimeout(function () { el.classList.remove('sb-foco'); }, 1300);
+  }
+
+  /* A página acompanha (como o focarPalco do Cassiano): traz a moldura inteira para a tela,
+     centralizada quando cabe. Só é chamada como consequência de uma ação do visitante. */
+  function trazerMolduraParaTela(forcar) {
+    var shell = q('.sb-shell');
+    if (!shell) return;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    var res = reservaTopo();
+    var r = shell.getBoundingClientRect();
+    var dentro = r.top >= res - 4 && r.bottom <= vh + 4;
+    if (dentro) {
+      if (forcar) piscar(shell);
       return;
     }
-    var shell = rootEl.querySelector('.sb-shell');
-    var strip = rootEl.querySelector('.sb-narrative-strip');
-    var stage = rootEl.querySelector('.sb-stage');
-    var target = stepDef && stepDef.target ? rootEl.querySelector(stepDef.target) : null;
-    var extra = stepDef && stepDef.focusExtra ? rootEl.querySelector(stepDef.focusExtra) : null;
-    if (!strip && !target) return;
-
-    applyAutoStageHeight();
-
-    var vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    var isFastTest = getAutoPlayScale() < 0.25;
-    var shellRect = shell ? shell.getBoundingClientRect() : null;
-    var stripRect = strip ? strip.getBoundingClientRect() : null;
-
-    // 1. Frame the outer page so .sb-narrative-strip (and .sb-shell header when it fits) stays pinned in viewport
-    if (shell && strip && shellRect && stripRect) {
-      var headerSpan = stripRect.bottom - shellRect.top;
-      var anchorFitsHeader = headerSpan <= vh * 0.46;
-      var anchorEl = anchorFitsHeader ? shell : strip;
-      var stageR = stage ? stage.getBoundingClientRect() : null;
-      var needsOuterScroll = stripRect.top < 6 || stripRect.top > vh * 0.48 || (stageR && stageR.bottom > vh + 10);
-      if (needsOuterScroll) {
-        scrollPageAnchorIntoView(anchorEl, -8, isFastTest);
-      }
-    }
-
-    // 2. Scroll internally inside .sb-stage so target + focusExtra + micro-balloon room are comfortably visible
-    if (stage && target) {
-      var sRect = stage.getBoundingClientRect();
-      var tRect = target.getBoundingClientRect();
-      var eRect = extra ? extra.getBoundingClientRect() : null;
-      var stScrollTop = stage.scrollTop || 0;
-      var stageVisH = stage.clientHeight || sRect.height;
-
-      var tTop = tRect.top - sRect.top + stScrollTop;
-      var tBottom = tTop + tRect.height;
-      var eBottom = eRect ? (eRect.top - sRect.top + stScrollTop + eRect.height) : tBottom;
-
-      var neededTop = Math.max(0, tTop - 52);
-      var neededBottom = Math.max(tBottom + 56, eBottom + 18);
-
-      if (neededTop < stScrollTop + 2 || neededBottom > stScrollTop + stageVisH - 2) {
-        var desiredTop = 0;
-        if ((neededBottom - neededTop) <= stageVisH) {
-          if (neededBottom > stScrollTop + stageVisH - 2) {
-            desiredTop = Math.max(0, neededBottom - stageVisH + 10);
-          } else {
-            desiredTop = Math.max(0, neededTop - 12);
-          }
-        } else {
-          desiredTop = Math.max(0, tTop - 48);
-        }
-        try {
-          stage.scrollTo({ top: Math.round(desiredTop), behavior: isFastTest ? 'auto' : 'smooth' });
-        } catch (e) {
-          stage.scrollTop = Math.round(desiredTop);
-        }
-      }
-    }
-
-    requestAnimationFrame(positionCoachmark);
-    setTimeout(positionCoachmark, isFastTest ? 40 : 380);
+    var rRoot = rootEl.getBoundingClientRect();
+    var alvoEl = shell;
+    var rr = r;
+    if (rRoot.height <= vh - res - 16) { alvoEl = rootEl; rr = rRoot; }
+    var cabe = rr.height <= vh - res - 8;
+    var off = cabe ? -Math.round(res + (vh - res - rr.height) / 2) : -(res + 8);
+    rolarPagina(alvoEl, off);
+    piscar(shell);
   }
 
-  function scrollTargetComfortably(targetAttr) {
-    if (!rootEl || !targetAttr) return;
-    if (state && (state.autoPlayStatus === 'running' || (state.autoPlayStatus === 'paused' && !state.manualOverride && !state.challengeMode) || state.showCarbonaraInvite || state.showSheetModal)) return;
-    var target = rootEl.querySelector('[data-tour-target="' + targetAttr + '"]');
-    if (!target) return;
-    var sbShell = rootEl.querySelector('.sb-shell');
-    if (!sbShell) return;
+  /* focar(): primeiro rola dentro do palco; depois, se for ação do visitante e a moldura
+     não estiver inteira na tela, rola a página. Nunca rola a página na demo automática. */
+  function focar(opts) {
+    opts = opts || {};
+    if (!rootEl || !state) return;
+    var destino = rolarPalcoAte(alvoAtual(), null, false);
+    posicionarBalao(destino);
+    if (opts.pagina && state.mode === 'concierge') trazerMolduraParaTela(!!opts.forcar);
+  }
 
-    var vh = window.innerHeight || 800;
-    var isLocoSmooth =
-      document.documentElement.classList.contains('has-scroll-smooth') &&
-      typeof scroll !== 'undefined' &&
-      scroll &&
-      typeof scroll.scrollTo === 'function';
+  function alvoForaDoPalco(alvo) {
+    var stage = q('.sb-stage');
+    if (!stage || !alvo) return false;
+    var s = stage.getBoundingClientRect();
+    var r = alvo.getBoundingClientRect();
+    return r.top < s.top + 4 || r.bottom > s.bottom - 4;
+  }
 
-    var shellRect = sbShell.getBoundingClientRect();
-    var rect = target.getBoundingClientRect();
+  /* Alturas medidas para a moldura caber na tela (svh no CSS). */
+  function medir() {
+    if (!rootEl) return;
+    var chrome = q('.sb-chrome');
+    var tour = q('.gcsb-tour');
+    var chH = chrome ? chrome.offsetHeight : 52;
+    var largo = (window.innerWidth || 1280) >= 768;
+    var fixo = (largo ? 0 : reservaTopo()) + chH + (largo && tour ? tour.offsetHeight + 12 : 0) + 24;
+    rootEl.style.setProperty('--sb-chrome-h', chH + 'px');
+    rootEl.style.setProperty('--sb-fixo', Math.round(fixo) + 'px');
+  }
 
-    // Keep the top of .sb-shell (stepper + narrative strip) and the target visible together
-    var isMob = (window.innerWidth || 1280) <= 640;
-    var bottomPad = isMob ? 110 : 88;
-    var targetFitsWithShell = (rect.bottom - shellRect.top) <= (vh - bottomPad);
-    var scrollAnchor = targetFitsWithShell ? sbShell : target;
-    var offsetVal = targetFitsWithShell ? -14 : -Math.round(vh * 0.45);
-
-    if (shellRect.top < 8 || rect.bottom > vh - bottomPad || rect.top < 56) {
-      if (isLocoSmooth) {
-        try {
-          if (typeof scroll.update === 'function') scroll.update();
-          if (typeof scroll.start === 'function') scroll.start();
-          scroll.scrollTo(scrollAnchor, { offset: offsetVal, duration: 160, disableLerp: true });
-        } catch (e) {}
-      } else if (typeof scrollAnchor.scrollIntoView === 'function') {
-        scrollAnchor.scrollIntoView({
-          block: targetFitsWithShell ? 'start' : 'center',
-          behavior: 'auto'
-        });
+  /* I.Amigo, WhatsApp e o balão do I.Amigo não podem cobrir o palco (em qualquer largura). */
+  var FLUTUANTES = '#floating-whatsapp-btn, #floating-iamigo-btn, #iamigo-callout';
+  var timerFlutuantes = null;
+  function ocultarFlutuantes() {
+    var stage = rootEl && !rootEl.hidden ? q('.sb-stage') : null;
+    var s = stage ? stage.getBoundingClientRect() : null;
+    document.querySelectorAll(FLUTUANTES).forEach(function (el) {
+      var cobre = false;
+      if (s) {
+        el.classList.remove('gcsb-oculto');
+        var r = el.getBoundingClientRect();
+        cobre = r.width > 0 && r.right > s.left - 8 && r.left < s.right + 8 && r.bottom > s.top - 8 && r.top < s.bottom + 8;
       }
-    }
-  }
-
-  function scrollTargetLater(targetAttr) {
-    var skipScroll = !!(state && (state.autoPlayStatus === 'running' || (state.autoPlayStatus === 'paused' && !state.manualOverride && !state.challengeMode) || state.showCarbonaraInvite || state.showSheetModal));
-    render();
-    setTimeout(function () {
-      if (!skipScroll) scrollTargetComfortably(targetAttr);
-      positionCoachmark();
-    }, 60);
-    setTimeout(positionCoachmark, 380);
-  }
-
-  function renderAndScroll(targetAttr) {
-    render();
-    scrollTargetComfortably(targetAttr);
-    requestAnimationFrame(positionCoachmark);
-    setTimeout(positionCoachmark, 360);
+      el.classList.toggle('gcsb-oculto', cobre);
+    });
+    if (s && !timerFlutuantes) timerFlutuantes = setInterval(ocultarFlutuantes, 500);
+    if (!s && timerFlutuantes) { clearInterval(timerFlutuantes); timerFlutuantes = null; }
   }
 
   function syncLocomotiveHeight() {
-    if (typeof scroll !== 'undefined' && scroll) {
-      if (typeof scroll.update === 'function') scroll.update();
-      if (!locoScrollBound && typeof scroll.on === 'function') {
-        locoScrollBound = true;
-        scroll.on('scroll', schedulePositionCoachmark);
+    if (rafLoco !== null) return;
+    rafLoco = requestAnimationFrame(function () {
+      rafLoco = null;
+      if (typeof scroll !== 'undefined' && scroll && typeof scroll.update === 'function') {
+        try { scroll.update(); } catch (e) {}
       }
-    }
-    if (typeof ScrollTrigger !== 'undefined') {
-      try { ScrollTrigger.refresh(); } catch (e) {}
+      if (typeof ScrollTrigger !== 'undefined') {
+        try { ScrollTrigger.refresh(); } catch (e) {}
+      }
+    });
+  }
+
+  /* ---- Foco: depois do render, volta ao controle equivalente (±, abas, botão do passo) ---- */
+  var ATRIBUTOS_FOCO = ['data-item', 'data-sup', 'data-tab', 'data-kit', 'data-sheet', 'data-order', 'data-profile', 'data-code', 'data-val'];
+  function chaveFoco() {
+    var el = document.activeElement;
+    if (!el || !rootEl || !rootEl.contains(el)) return null;
+    if (el.id) return '#' + el.id;
+    var a = el.getAttribute('data-action');
+    if (!a) return el.classList.contains('sb-stage') ? '.sb-stage' : '';
+    var sel = '[data-action="' + a + '"]';
+    ATRIBUTOS_FOCO.forEach(function (k) {
+      var v = el.getAttribute(k);
+      if (v !== null) sel += '[' + k + '="' + v.replace(/"/g, '') + '"]';
+    });
+    return sel;
+  }
+  function restaurarFoco(chave) {
+    if (chave === null) return;
+    var el = chave ? q(chave) : null;
+    if (!el) el = alvoAtual() || q('#sb-coachmark .sb-bal-btn.prim') || q('.sb-stage');
+    if (el && typeof el.focus === 'function') {
+      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
     }
   }
 
   /* ------------------------------------------------------------------------
-     Main Render & Event Delegation
+     Render principal
      ------------------------------------------------------------------------ */
   function render() {
     if (!rootEl || !state) return;
-
+    var chave = chaveFoco();
     var prevStage = rootEl.querySelector('.sb-stage');
     var prevStageScrollTop = prevStage ? (prevStage.scrollTop || 0) : 0;
 
@@ -3400,49 +2903,313 @@
     else if (state.screen === 'menu') screenHtml = renderCookMenuScreen();
     else screenHtml = renderAdminScreen();
 
+    // A comemoração some quando o visitante avança mais um passo.
+    if (state.festa) {
+      if (state.festaStep === null || state.festaStep === undefined) state.festaStep = state.tourStep;
+      else if (state.festaStep !== state.tourStep) state.festa = null;
+    }
     var toastHtml = state.toast ? '<div class="sb-toast" role="status">' + esc(state.toast) + '</div>' : '';
     var cStats = getCarbonaraStats();
-    var hasModal = !!(state.showCarbonaraInvite || state.showSheetModal);
-    var isAutoFrame = isAutoNarrativeActive();
+    var hasModal = !!state.showSheetModal;
 
+    rootEl.setAttribute('data-modo', state.mode);
     rootEl.innerHTML =
-      '<div class="sb-shell' + (isAutoFrame ? ' is-auto-frame' : '') + '" data-autoplay="' + esc(state.autoPlayStatus) + '" data-autoplay-speed="' + esc(state.autoPlaySpeed || 1) + '" data-tour-step="' + esc(state.tourStep) + '" data-carbonara-count="' + cStats.doneCount + '" data-challenge="' + (state.challengeMode ? '1' : '0') + '">' +
+      renderTopBar() +
+      '<div class="sb-shell" data-mode="' + esc(state.mode) + '" data-autoplay="' + esc(state.autoPlayStatus) + '" data-tour-step="' + esc(state.tourStep) + '" data-carbonara-count="' + cStats.doneCount + '">' +
       renderChrome() +
-      renderNarrativeStrip() +
-      '  <div class="sb-stage' + (hasModal ? ' has-overlay' : '') + '">' +
-      toastHtml +
+      '  <div class="sb-stage' + (hasModal ? ' has-overlay' : '') + '" role="region" aria-label="' + esc(t('stage_label')) + '" tabindex="-1">' +
       screenHtml +
       renderAutoCursor() +
       renderMicroBalloon() +
-      renderCarbonaraInviteModal() +
       renderSheetPreviewModal() +
       '  </div>' +
+      toastHtml +
+      renderFesta() +
+      renderMeGuie() +
       '</div>';
 
-    applyAutoStageHeight();
+    medir();
     var newStage = rootEl.querySelector('.sb-stage');
-    if (newStage && isAutoFrame && !hasModal && lastRenderedScreen === state.screen) {
-      newStage.scrollTop = prevStageScrollTop;
+    if (newStage) {
+      if (hasModal) newStage.scrollTop = 0;
+      else if (lastRenderedScreen === state.screen) newStage.scrollTop = prevStageScrollTop;
     }
-    lastRenderedScreen = state.screen;
+    lastRenderedScreen = hasModal ? 'modal' : state.screen;
 
     syncAutoCursorInitialPos();
-    requestAnimationFrame(function () {
-      positionCoachmark();
-      syncLocomotiveHeight();
-    });
+    restaurarFoco(chave);
+
+    // A página acompanha o balão: se o alvo mudou ou saiu do palco, focar() (só no modo Concierge).
+    var alvo = alvoAtual();
+    var chaveAlvo = (getActiveTargetSelector() || 'nenhum') + '|' + state.tourStep + '|' + state.screen + '|' + (hasModal ? 1 : 0);
+    var mudou = chaveAlvo !== ultimoAlvo;
+    ultimoAlvo = chaveAlvo;
+    if (state.mode === 'concierge' && (mudou || alvoForaDoPalco(alvo))) focar({ pagina: acaoDoVisitante });
+    else {
+      posicionarBalao();
+      // Clique do visitante com a moldura cortada (ele rolou a página): a moldura volta inteira.
+      if (state.mode === 'concierge' && acaoDoVisitante) trazerMolduraParaTela(false);
+    }
+    ocultarFlutuantes();
+    syncLocomotiveHeight();
   }
 
-  function interruptAutoPlayOnUserAction(targetEl) {
-    if (!state || state.autoPlayStatus !== 'running') return;
-    hasTriggeredViewportAutoplay = true;
-    state.manualOverride = true;
-    var activeId = targetEl && targetEl.id ? targetEl.id : null;
-    stopAutoPlay('paused');
-    if (activeId && rootEl) {
-      var restored = rootEl.querySelector('#' + activeId);
-      if (restored && typeof restored.focus === 'function') restored.focus();
+  /* ------------------------------------------------------------------------
+     Entrar / sair (mesmo papel do entrarDono/sairDono do Cassiano)
+     ------------------------------------------------------------------------ */
+  function secao() { return document.getElementById('sandbox-showcase'); }
+
+  function iniciar(modo) {
+    rootEl = document.getElementById('compras-sandbox-root');
+    var sec = secao();
+    if (!rootEl || !sec) return;
+    lang = resolveLanguage();
+    bindSandboxEvents();
+    clearAutoPlayTimers();
+    var escolha = sec.querySelector('[data-gcsb-escolha]');
+    var card = sec.querySelector('[data-gcsb-concierge]');
+    var agora = sec.querySelector('[data-gcsb-agora]');
+    if (card) card.classList.remove('is-agora');
+    if (agora) agora.hidden = true;
+    if (escolha) escolha.hidden = true;
+    rootEl.hidden = false;
+    sec.setAttribute('data-modo', modo === 'auto' ? 'auto' : 'concierge');
+    ultimoAlvo = null;
+    lastRenderedScreen = null;
+    observarVisibilidade();
+    acaoDoVisitante = true;
+    try {
+      if (modo === 'auto') {
+        if (state && state.mode === 'concierge') estadoGuardado = state;
+        startAutoPlay();
+        trazerMolduraParaTela(true);   // uma vez, no clique em "Assistir"; depois a demo nunca rola a página
+      } else {
+        if (!state || state.mode !== 'concierge') state = estadoGuardado || createInitialState('concierge');
+        estadoGuardado = null;
+        render();
+        focar({ pagina: true, forcar: true });
+        restaurarFoco('');
+      }
+    } finally {
+      acaoDoVisitante = false;
     }
+  }
+
+  function sair(fimDaDemo) {
+    clearAutoPlayTimers();
+    if (festaTimer) { clearTimeout(festaTimer); festaTimer = null; }
+    var sec = secao();
+    var veioDoAuto = !!state && state.mode === 'auto';
+    if (veioDoAuto) state = estadoGuardado;   // a demo automática não guarda nada; o progresso do Concierge fica
+    if (state) state.festa = null;
+    estadoGuardado = null;
+    if (rootEl) { rootEl.hidden = true; rootEl.innerHTML = ''; }
+    ocultarFlutuantes();
+    if (!sec) return;
+    sec.removeAttribute('data-modo');
+    var escolha = sec.querySelector('[data-gcsb-escolha]');
+    var card = sec.querySelector('[data-gcsb-concierge]');
+    var agora = sec.querySelector('[data-gcsb-agora]');
+    if (escolha) escolha.hidden = false;
+    if (fimDaDemo && card) {
+      card.classList.add('is-agora');
+      if (agora) agora.hidden = false;
+    }
+    syncLocomotiveHeight();
+    var foco = sec.querySelector(fimDaDemo || !veioDoAuto ? '[data-gcsb-modo="concierge"]' : '[data-gcsb-modo="auto"]');
+    if (foco) { try { foco.focus({ preventScroll: true }); } catch (e) { foco.focus(); } }
+    // Ao voltar para a escolha, só rola se ela não estiver na tela.
+    if (escolha) {
+      var vh = window.innerHeight || 800;
+      var r = escolha.getBoundingClientRect();
+      if (r.top < reservaTopo() - 4 || r.top > vh - 120) {
+        setTimeout(function () { rolarPagina(escolha, -(reservaTopo() + 24)); }, 30);
+      }
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     Eventos (delegação no contêiner do sandbox)
+     ------------------------------------------------------------------------ */
+  function confirmarReset() {
+    if (!state.resetConfirm) {
+      state.resetConfirm = true;
+      render();
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(function () {
+        if (state && state.resetConfirm) { state.resetConfirm = false; render(); }
+      }, 4000);
+      return;
+    }
+    if (resetTimer) clearTimeout(resetTimer);
+    state = createInitialState('concierge');
+    ultimoAlvo = null;
+    showToast(t('reset_done'));
+  }
+
+  function abrirPlanilha(aba) {
+    state.showSheetModal = true;
+    state.activeSheetTab = aba || 'geral';
+    clearToast();
+    if (state.mode === 'concierge' && state.tourStep === '7done' && !state.sheetSeen) {
+      state.sheetSeen = true;
+      comemorar(7);
+    }
+    render();
+  }
+
+  function executar(action, btn) {
+    switch (action) {
+      case 'tour-prev': handleTourPrev(); break;
+      case 'guide-ok':
+        if (state.helpDone) state.helpDone = false;
+        else state.guideDismissed[state.tourStep] = true;
+        render();
+        break;
+      case 'guide-skip':
+        state.guideOff = true;
+        state.helpDone = false;
+        render();
+        break;
+      case 'guide-help':
+        state.guideOff = false;
+        state.guideDismissed = {};
+        state.helpDone = isCycleDone();
+        render();
+        focar({ pagina: true, forcar: true });
+        break;
+      case 'guide-return': returnToCurrentStep(); break;
+      case 'festa-go': {
+        state.festa = null;
+        state.guideDismissed[state.tourStep] = false;
+        render();
+        focar({ pagina: true, forcar: true });
+        var alvo = alvoAtual();
+        if (alvo) { try { alvo.focus({ preventScroll: true }); } catch (e) { alvo.focus(); } }
+        break;
+      }
+      case 'festa-close': {
+        state.festa = null;
+        var f = q('.sb-festa');
+        if (f) f.remove();
+        restaurarFoco('');
+        break;
+      }
+      case 'festa-restart':
+        state = createInitialState('concierge');
+        ultimoAlvo = null;
+        render();
+        break;
+      case 'reset': confirmarReset(); break;
+      case 'watch-auto': iniciar('auto'); break;
+      case 'open-sheet-preview': abrirPlanilha('geral'); break;
+      case 'open-sheet-tab': abrirPlanilha(btn.getAttribute('data-sheet') || 'geral'); break;
+      case 'close-sheet-preview':
+        state.showSheetModal = false;
+        render();
+        break;
+      case 'select-sheet-tab':
+        state.activeSheetTab = btn.getAttribute('data-sheet') || 'geral';
+        render();
+        break;
+      case 'carbonara-jump': {
+        var targetSup = btn.getAttribute('data-sup');
+        var targetItem = btn.getAttribute('data-item');
+        if (targetSup) state.activeSupplier = targetSup;
+        pulsedItemId = targetItem || null;
+        if (pulseItemTimer) clearTimeout(pulseItemTimer);
+        pulseItemTimer = setTimeout(function () {
+          pulsedItemId = null;
+          var el = rootEl && rootEl.querySelector('.sb-item-card.sb-item-pulse');
+          if (el) el.classList.remove('sb-item-pulse');
+        }, 1400);
+        render();
+        break;
+      }
+      case 'select-profile': {
+        state.selectedProfile = btn.getAttribute('data-profile');
+        var prof = PROFILES.find(function (p) { return p.id === state.selectedProfile; });
+        if (prof) state.loginUser = prof.user;
+        render();
+        break;
+      }
+      case 'logout':
+        state.screen = 'login';
+        clearToast();
+        state.tourStep = '1';
+        render();
+        break;
+      case 'admin-tab':
+        state.adminTab = btn.getAttribute('data-tab');
+        if (state.adminTab === 'orders' && state.orders.length > 0 && state.tourStep === '3') state.tourStep = '5a';
+        render();
+        break;
+      case 'toggle-new-stay':
+        state.showNewStayForm = !state.showNewStayForm;
+        render();
+        break;
+      case 'copy-link': showToast(t('toast_link_copied')); break;
+      case 'wa-invite': showToast(t('toast_wa_invite')); break;
+      case 'open-menu': doOpenMenu(btn.getAttribute('data-code')); break;
+      case 'back-admin':
+        state.screen = 'admin';
+        state.adminTab = state.orders.length > 0 ? 'orders' : 'stays';
+        clearToast();
+        render();
+        break;
+      case 'apply-kit': doApplyKit(btn.getAttribute('data-kit')); break;
+      case 'select-sup':
+        state.activeSupplier = btn.getAttribute('data-sup');
+        render();
+        break;
+      case 'qty-plus': doChangeQty(btn.getAttribute('data-item'), 1); break;
+      case 'qty-minus': doChangeQty(btn.getAttribute('data-item'), -1); break;
+      case 'toggle-similar': {
+        var id = btn.getAttribute('data-item');
+        if (!state.cart[id]) state.cart[id] = { qty: 0, similar: true };
+        state.cart[id].similar = !state.cart[id].similar;
+        render();
+        break;
+      }
+      case 'send-order': doSendOrder(); break;
+      case 'open-order': doOpenOrder(btn.getAttribute('data-order')); break;
+      case 'approve-send': doApproveAndSend(); break;
+      case 'back-orders-list':
+        state.selectedOrderId = null;
+        render();
+        break;
+      case 'order-tab':
+        state.orderDetailTab = btn.getAttribute('data-tab');
+        render();
+        break;
+      case 'toggle-wa-preview':
+        state.showWhatsappPreview = !state.showWhatsappPreview;
+        render();
+        break;
+      case 'close-order': doCloseOrder(); break;
+      case 'download-csv': downloadDemoCsv(); break;
+      case 'stay-filter':
+        state.stayFilter = btn.getAttribute('data-val');
+        render();
+        break;
+      default:
+        break;
+    }
+  }
+
+  /* O palco rola por dentro; a roda do mouse não deve rolar a página ao mesmo tempo (Locomotive). */
+  function podeRolar(el, dy) {
+    while (el && el !== rootEl) {
+      if (el.scrollHeight > el.clientHeight + 1) {
+        var oy = window.getComputedStyle(el).overflowY;
+        if (oy === 'auto' || oy === 'scroll') {
+          if (dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 1) return true;
+          if (dy < 0 && el.scrollTop > 0) return true;
+        }
+      }
+      el = el.parentElement;
+    }
+    return false;
   }
 
   function bindSandboxEvents() {
@@ -3450,220 +3217,41 @@
     rootEl._sbBound = true;
 
     rootEl.addEventListener('click', function (e) {
+      if (!state) return;
       var btn = e.target.closest('[data-action]');
-      if (!btn) {
-        if (state && state.autoPlayStatus === 'running') {
-          interruptAutoPlayOnUserAction(e.target);
+      var action = btn ? btn.getAttribute('data-action') : null;
+      if (action === 'exit') { sair(false); return; }
+      if (state.mode === 'auto') {
+        if (action === 'toggle-autoplay') { toggleAutoPlay(); return; }
+        // Na demo automática, tocar no palco só pausa (nada muda nos dados).
+        if (e.target.closest('.sb-stage')) {
+          e.preventDefault();
+          pauseAutoPlay('usuario');
         }
         return;
       }
-      var action = btn.getAttribute('data-action');
-
-      if (action === 'toggle-autoplay') {
-        toggleAutoPlay();
-        return;
-      }
-      if (action === 'restart-autoplay') {
-        startAutoPlay(true);
-        return;
-      }
-      if (action === 'autoplay-next-scene') {
-        nextAutoPlayScene();
-        return;
-      }
-      if (action === 'autoplay-speed') {
-        setAutoPlaySpeed(btn.getAttribute('data-speed'));
-        return;
-      }
-
-      if (state && state.autoPlayStatus === 'running') {
-        hasTriggeredViewportAutoplay = true;
-        clearAutoPlayTimers();
-        state.autoPlayStatus = 'paused';
-        state.manualOverride = true;
-      }
-
-      switch (action) {
-        case 'toggle-tour':
-          state.tourActive = !state.tourActive;
-          render();
-          break;
-        case 'restart-tour':
-          restartTour();
-          break;
-        case 'start-carbonara-challenge':
-          startCarbonaraChallenge();
-          break;
-        case 'dismiss-invite':
-          state.showCarbonaraInvite = false;
-          render();
-          break;
-        case 'open-sheet-preview':
-          state.showCarbonaraInvite = false;
-          state.showSheetModal = true;
-          state.activeSheetTab = 'geral';
-          clearToast();
-          render();
-          scrollOverlayIntoView('.sb-excel-window');
-          break;
-        case 'open-sheet-tab':
-          state.showCarbonaraInvite = false;
-          state.showSheetModal = true;
-          state.activeSheetTab = btn.getAttribute('data-sheet') || 'geral';
-          clearToast();
-          render();
-          scrollOverlayIntoView('.sb-excel-window');
-          break;
-        case 'close-sheet-preview':
-          state.showSheetModal = false;
-          render();
-          break;
-        case 'select-sheet-tab':
-          state.activeSheetTab = btn.getAttribute('data-sheet') || 'geral';
-          render();
-          break;
-        case 'carbonara-jump': {
-          var targetSup = btn.getAttribute('data-sup');
-          var targetItem = btn.getAttribute('data-item');
-          if (targetSup) state.activeSupplier = targetSup;
-          pulsedItemId = targetItem || null;
-          if (pulseItemTimer) clearTimeout(pulseItemTimer);
-          pulseItemTimer = setTimeout(function () {
-            pulsedItemId = null;
-            var el = rootEl && rootEl.querySelector('.sb-item-card.sb-item-pulse');
-            if (el) el.classList.remove('sb-item-pulse');
-          }, 1400);
-          render();
-          break;
-        }
-        case 'tour-next':
-          state.manualOverride = true;
-          handleTourNextAuto();
-          break;
-        case 'tour-prev':
-          state.manualOverride = true;
-          handleTourPrev();
-          break;
-        case 'rail-step':
-          state.manualOverride = true;
-          jumpToTourStep(btn.getAttribute('data-step'));
-          break;
-        case 'select-profile':
-          state.selectedProfile = btn.getAttribute('data-profile');
-          var prof = PROFILES.find(function (p) { return p.id === state.selectedProfile; });
-          if (prof) state.loginUser = prof.user;
-          render();
-          break;
-        case 'logout':
-          state.screen = 'login';
-          clearToast();
-          if (state.tourActive) state.tourStep = '1';
-          render();
-          break;
-        case 'admin-tab':
-          state.adminTab = btn.getAttribute('data-tab');
-          if (state.adminTab === 'orders' && state.orders.length > 0 && state.tourActive && state.tourStep === '3') {
-            state.tourStep = '5a';
-          }
-          render();
-          break;
-        case 'toggle-new-stay':
-          state.showNewStayForm = !state.showNewStayForm;
-          render();
-          break;
-        case 'copy-link':
-          showToast(t('toast_link_copied'));
-          break;
-        case 'wa-invite':
-          showToast(t('toast_wa_invite'));
-          break;
-        case 'open-menu':
-          doOpenMenu(btn.getAttribute('data-code'));
-          break;
-        case 'back-admin':
-          state.screen = 'admin';
-          state.adminTab = state.orders.length > 0 ? 'orders' : 'stays';
-          clearToast();
-          render();
-          break;
-        case 'apply-kit':
-          doApplyKit(btn.getAttribute('data-kit'));
-          break;
-        case 'select-sup':
-          state.activeSupplier = btn.getAttribute('data-sup');
-          render();
-          break;
-        case 'qty-plus':
-          doChangeQty(btn.getAttribute('data-item'), 1);
-          break;
-        case 'qty-minus':
-          doChangeQty(btn.getAttribute('data-item'), -1);
-          break;
-        case 'toggle-similar': {
-          var id = btn.getAttribute('data-item');
-          if (!state.cart[id]) state.cart[id] = { qty: 0, similar: true };
-          state.cart[id].similar = !state.cart[id].similar;
-          render();
-          break;
-        }
-        case 'send-order':
-          doSendOrder();
-          break;
-        case 'open-order':
-          doOpenOrder(btn.getAttribute('data-order'));
-          break;
-        case 'approve-send':
-          doApproveAndSend();
-          break;
-        case 'back-orders-list':
-          state.selectedOrderId = null;
-          render();
-          break;
-        case 'order-tab':
-          state.orderDetailTab = btn.getAttribute('data-tab');
-          render();
-          break;
-        case 'toggle-wa-preview':
-          state.showWhatsappPreview = !state.showWhatsappPreview;
-          render();
-          break;
-        case 'close-order':
-          doCloseOrder();
-          break;
-        case 'download-csv':
-          downloadDemoCsv();
-          break;
-        case 'stay-filter':
-          state.stayFilter = btn.getAttribute('data-val');
-          render();
-          break;
-        default:
-          break;
-      }
+      if (!btn) return;
+      if (btn.tagName === 'INPUT') return;   // checkboxes: tratados no "change"
+      acaoDoVisitante = true;
+      try { executar(action, btn); } finally { acaoDoVisitante = false; }
     });
 
     rootEl.addEventListener('submit', function (e) {
-      if (state && state.autoPlayStatus === 'running') {
-        hasTriggeredViewportAutoplay = true;
-        clearAutoPlayTimers();
-        state.autoPlayStatus = 'paused';
-        state.manualOverride = true;
-      }
-      if (e.target && e.target.id === 'sb-login-form') {
-        e.preventDefault();
-        doLogin();
-      } else if (e.target && e.target.id === 'sb-new-stay-form') {
-        e.preventDefault();
-        doSaveStay();
-      } else if (e.target && e.target.id === 'sb-nfe-form') {
-        e.preventDefault();
-        doAttachMockNfe();
+      e.preventDefault();
+      if (!state || state.mode === 'auto') return;
+      acaoDoVisitante = true;
+      try {
+        if (e.target && e.target.id === 'sb-login-form') doLogin();
+        else if (e.target && e.target.id === 'sb-new-stay-form') doSaveStay();
+        else if (e.target && e.target.id === 'sb-nfe-form') doAttachMockNfe();
+      } finally {
+        acaoDoVisitante = false;
       }
     });
 
     rootEl.addEventListener('input', function (e) {
       var id = e.target && e.target.id;
-      if (!id) return;
+      if (!id || !state) return;
       if (id === 'sb-login-user') state.loginUser = e.target.value;
       else if (id === 'sb-login-pass') state.loginPass = e.target.value;
       else if (id === 'sb-stay-house') state.stayDraft.house = e.target.value;
@@ -3674,14 +3262,11 @@
       else if (id === 'sb-stay-notes') state.stayDraft.notes = e.target.value;
       else if (id === 'sb-nfe-amt') state.nfeDraft.amount = e.target.value;
       else if (id === 'sb-nfe-date') state.nfeDraft.date = e.target.value;
-      if (state && state.autoPlayStatus === 'running') {
-        interruptAutoPlayOnUserAction(e.target);
-      }
     });
 
     rootEl.addEventListener('change', function (e) {
       var target = e.target;
-      if (!target) return;
+      if (!target || !state) return;
       if (target.id === 'sb-nfe-sup') state.nfeDraft.supplier = target.value;
       else if (target.id === 'sb-nfe-payer') state.nfeDraft.payer = target.value;
       else if (target.getAttribute('data-action') === 'toggle-item-check') {
@@ -3693,14 +3278,26 @@
           });
         }
       }
-      if (state && state.autoPlayStatus === 'running') {
-        interruptAutoPlayOnUserAction(target);
+    });
+
+    rootEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && state && state.showSheetModal && state.mode === 'concierge') {
+        e.preventDefault();
+        state.showSheetModal = false;
+        render();
       }
     });
+
+    rootEl.addEventListener('wheel', function (e) {
+      if (podeRolar(e.target, e.deltaY)) e.stopPropagation();
+    }, { passive: true });
+
+    // Rolagem dentro do palco: o balão acompanha (o "Enviar pedido" fica preso no rodapé do cardápio).
+    rootEl.addEventListener('scroll', agendarBalao, { passive: true, capture: true });
   }
 
   /* ------------------------------------------------------------------------
-     Bootstrap & Language Sync
+     Idioma e inicialização
      ------------------------------------------------------------------------ */
   function resolveLanguage() {
     if (typeof window.portfolioGetLanguage === 'function') {
@@ -3713,46 +3310,21 @@
     }
   }
 
-  function initSandbox() {
-    rootEl = document.getElementById('compras-sandbox-root');
-    if (!rootEl) return;
-
-    lang = resolveLanguage();
-    applyPageTranslations();
-
-    if (!state) {
-      state = createInitialState();
-    }
-
-    bindSandboxEvents();
-    render();
-    setupViewportObserver();
-  }
-
   window.addEventListener('portfolio:langchange', function (e) {
     var nextLang = e && e.detail && e.detail.lang === 'en' ? 'en' : 'pt';
-    if (nextLang !== lang) {
-      lang = nextLang;
-      applyPageTranslations();
-      render();
-    }
+    if (nextLang === lang) return;
+    lang = nextLang;
+    if (rootEl && !rootEl.hidden && state) render();
   });
 
   window.addEventListener('resize', function () {
-    applyAutoStageHeight();
-    schedulePositionCoachmark();
+    if (!rootEl || rootEl.hidden || !state) return;
+    medir();
+    agendarBalao();
   }, { passive: true });
-  window.addEventListener('scroll', schedulePositionCoachmark, { passive: true });
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initSandbox);
-  } else {
-    initSandbox();
-  }
-
-  window.addEventListener('load', function () {
-    initSandbox();
-    setTimeout(positionCoachmark, 500);
-    setTimeout(syncLocomotiveHeight, 600);
-  });
+  window.ComprasSandbox = {
+    iniciar: iniciar,
+    sair: function () { sair(false); }
+  };
 })();

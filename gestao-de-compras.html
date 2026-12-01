@@ -907,19 +907,41 @@
                   </div>
 
                   <!-- SANDBOX INTERATIVO GUIADO (7 PASSOS) -->
-                  <section id="sandbox-showcase" class="sandbox-showcase-wrap" aria-label="Sandbox Interativo do Sistema de Gestão de Compras">
+                  <section id="sandbox-showcase" class="sandbox-showcase-wrap" aria-labelledby="gcsb-titulo">
                      <div class="sandbox-intro-bar">
                         <div class="sandbox-intro-copy">
                            <span class="sandbox-live-badge">
                               <span class="sandbox-live-dot" aria-hidden="true"></span>
                               <span data-gc-i18n="gc_sb_badge">Demo Interativa • Dados Fictícios</span>
                            </span>
-                           <h2 class="sandbox-intro-title" data-gc-i18n="gc_sb_heading">Veja a demo automática ou faça o Desafio Carbonara em 7 passos</h2>
-                           <p class="sandbox-intro-sub" data-gc-i18n="gc_sb_sub">Ao chegar aqui, a demo automática mostra o pedido do Macarrão à Carbonara de ponta a ponta — depois assuma o controle, monte os 5 itens e visualize a planilha.</p>
+                           <h2 class="sandbox-intro-title" id="gcsb-titulo" data-gc-i18n="gc_sb_heading">Conheça o sistema por dentro</h2>
+                           <p class="sandbox-intro-sub" data-gc-i18n="gc_sb_sub">Escolha um caminho: assistir ao fluxo completo sozinho ou fazer você mesmo o que o Concierge faz, com dados fictícios.</p>
                         </div>
                      </div>
 
-                     <div id="compras-sandbox-root" class="compras-sandbox-root"></div>
+                     <!-- Escolha (mesmo padrão do sandbox do Cassiano). Nada do sandbox é baixado antes do clique. -->
+                     <div class="gcsb-escolha" data-gcsb-escolha>
+                        <article class="gcsb-opcao">
+                           <span class="gcsb-opcao-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/></svg></span>
+                           <h3 class="gcsb-opcao-tit" data-gc-i18n="gc_sb_opt_auto_t">Assistir à demonstração (47 s)</h3>
+                           <p class="gcsb-opcao-txt" data-gc-i18n="gc_sb_opt_auto_d">O pedido de um Macarrão à Carbonara de ponta a ponta, sozinho: da estadia ao cardápio da cozinheira, à aprovação e à planilha final. Pause quando quiser.</p>
+                           <div class="gcsb-acoes">
+                              <button type="button" class="gcsb-btn gcsb-btn-sec" data-gcsb-modo="auto"><span data-gc-i18n="gc_sb_opt_auto_btn">Assistir</span></button>
+                           </div>
+                        </article>
+                        <article class="gcsb-opcao is-destaque" data-gcsb-concierge>
+                           <span class="gcsb-opcao-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+                           <span class="gcsb-agora-faca" data-gcsb-agora hidden data-gc-i18n="gc_sb_now_you">Agora faça você</span>
+                           <h3 class="gcsb-opcao-tit" data-gc-i18n="gc_sb_opt_conc_t">Experimente ser o Concierge</h3>
+                           <p class="gcsb-opcao-txt" data-gc-i18n="gc_sb_opt_conc_d">7 passos guiados, cerca de 2 minutos: crie a estadia, monte o pedido no celular da cozinheira, aprove, lance a nota e veja a planilha. Dados fictícios: nada é ligado a um sistema real.</p>
+                           <div class="gcsb-acoes">
+                              <button type="button" class="gcsb-btn gcsb-btn-primario" data-gcsb-modo="concierge"><span data-gc-i18n="gc_sb_opt_conc_btn">Começar</span></button>
+                           </div>
+                        </article>
+                     </div>
+                     <p class="gcsb-status" data-gcsb-status role="status" aria-live="polite"></p>
+
+                     <div id="compras-sandbox-root" class="compras-sandbox-root" hidden></div>
                   </section>
                </div>
             </header>
@@ -1158,6 +1180,7 @@
       <script src="assets/js/locomotive-scroll.min.js"></script>
       <script defer src="assets/js/index-new.js"></script>
       <script defer src="assets/js/portfolio-core.js"></script>
-      <script defer src="assets/js/compras-sandbox.js"></script>
+      <script defer src="assets/js/i18n-gestao-de-compras.js"></script>
+      <script defer src="assets/js/compras-escolha.js"></script>
    </body>
 </html>
