@@ -1345,7 +1345,7 @@
         var el = rootEl && rootEl.querySelector('.sb-festa');
         if (el) el.remove();
       }
-    }, 9000);
+    }, 5000);
   }
 
 
@@ -2593,6 +2593,17 @@
     return state && state.mode === 'concierge' ? 60 : 8;
   }
 
+  /* "Me guie" fica no canto da moldura; se cobrir o alvo do passo (comum no celular), vai para o
+     outro canto e, se ainda cobrir, some até o alvo sair dali. */
+  function ajustarMeGuie(alvo) {
+    var b = q('.sb-me-guie'); if (!b) return;
+    b.classList.remove('is-esquerda', 'is-oculto');
+    if (!alvo) return;
+    var cobre = function () { var r = alvo.getBoundingClientRect(), m = b.getBoundingClientRect(); return !(m.right < r.left - 6 || m.left > r.right + 6 || m.bottom < r.top - 6 || m.top > r.bottom + 6); };
+    if (!cobre()) return;
+    b.classList.add('is-esquerda');
+    if (cobre()) { b.classList.remove('is-esquerda'); b.classList.add('is-oculto'); }
+  }
   /* Destaque amarelo no alvo + balão com seta apontando para ele. stDestino: scrollTop final do palco. */
   function posicionarBalao(stDestino) {
     if (!rootEl || !state) return;
@@ -2601,6 +2612,7 @@
     rootEl.querySelectorAll('.sb-tour-highlight').forEach(function (el) { el.classList.remove('sb-tour-highlight'); });
     var alvo = alvoAtual();
     if (alvo && (state.mode === 'auto' || !state.guideOff)) alvo.classList.add('sb-tour-highlight');
+    ajustarMeGuie(alvo);
 
     var cm = q('#sb-coachmark');
     if (!cm) return;
@@ -3216,6 +3228,14 @@
     if (!rootEl || rootEl._sbBound) return;
     rootEl._sbBound = true;
 
+    // o alvo se move quando o palco rola: reavalia o canto do "Me guie"
+    rootEl.addEventListener('scroll', function (e) { if (e.target && e.target.classList && e.target.classList.contains('sb-stage') && state && state.mode === 'concierge') ajustarMeGuie(alvoAtual()); }, true);
+    // a comemoração some no primeiro clique fora dela (não fica cobrindo o topo do palco)
+    rootEl.addEventListener('click', function (e) {
+      if (!state || !state.festa || (e.target.closest && e.target.closest('.sb-festa'))) return;
+      state.festa = null; if (festaTimer) { clearTimeout(festaTimer); festaTimer = null; }
+      var f = rootEl.querySelector('.sb-festa'); if (f) f.remove();
+    }, true);
     rootEl.addEventListener('click', function (e) {
       if (!state) return;
       var btn = e.target.closest('[data-action]');

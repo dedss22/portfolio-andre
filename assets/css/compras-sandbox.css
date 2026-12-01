@@ -2038,3 +2038,20 @@
   /* o botão fixo do menu do site fica no canto de cima: os botões da barra não ficam por baixo dele */
   .gcsb-tour-acoes { padding-right: 64px; box-sizing: border-box; }
 }
+
+/* Ajustes finos no celular */
+.sb-me-guie.is-esquerda { right: auto; left: 12px; }
+.sb-me-guie.is-oculto { visibility: hidden; }
+@media (max-width: 560px) {
+  /* comemoração compacta: uma linha curta sobre a barra do navegador */
+  .sb-festa { top: 4px; gap: 6px 8px; padding: 6px 10px; font-size: 13px; line-height: 1.3; border-radius: 10px; }
+  .sb-festa::before { width: 18px; height: 18px; font-size: 11px; }
+  .sb-festa-txt { flex: 1 1 140px; }
+  .sb-festa .sb-bal-btn { min-height: 36px; padding: 4px 10px; font-size: 12px; }
+  /* some sozinha em 5 s e no primeiro toque fora dela: no celular, sem o botão Fechar, cabe em 1–2 linhas */
+  .sb-festa [data-action="festa-close"] { display: none; }
+  .sb-festa { flex-wrap: nowrap; }
+  .sb-festa::before { flex-shrink: 0; }
+  .sb-festa-txt { flex: 1 1 auto; min-width: 0; }
+  .sb-festa [data-action="festa-go"], .sb-festa [data-action="festa-restart"] { flex-shrink: 0; white-space: nowrap; }
+}
