@@ -290,6 +290,13 @@
       wa_title: 'Falar no WhatsApp',
       wa_prefill: 'Olá André! Vi seu portfólio e gostaria de conversar sobre um projeto.',
 
+      // Adaptive I.Amigo Floating Button & Callout
+      ia_fab_aria_open: 'Abrir chat com a I.Amigo',
+      ia_fab_aria_close: 'Fechar chat da I.Amigo',
+      ia_fab_title: 'Conversar com a I.Amigo',
+      ia_callout_text: 'Oi! Sou a I.Amigo :) Vamos bater um papo?',
+      ia_callout_close: 'Fechar convite',
+
       // 404 page
       nf_title: 'Página não encontrada',
       nf_desc: 'O endereço que você acessou não existe ou foi movido.',
@@ -531,6 +538,13 @@
       wa_title: 'Message on WhatsApp',
       wa_prefill: 'Hi André! I saw your portfolio and would like to discuss a project.',
 
+      // Adaptive I.Amigo Floating Button & Callout
+      ia_fab_aria_open: 'Open chat with I.Amigo',
+      ia_fab_aria_close: 'Close I.Amigo chat',
+      ia_fab_title: 'Chat with I.Amigo',
+      ia_callout_text: "Hi! I'm I.Amigo :) Want to chat?",
+      ia_callout_close: 'Dismiss invitation',
+
       // 404 page
       nf_title: 'Page not found',
       nf_desc: 'The address you visited does not exist or has moved.',
@@ -696,6 +710,8 @@
 
     updateBrazilClock();
     syncWhatsAppButtonAttrs();
+    syncIAmigoButtonAttrs();
+    syncIAmigoCalloutText();
 
     try {
       window.dispatchEvent(new CustomEvent('portfolio:langchange', { detail: { lang: currentLang } }));
@@ -811,8 +827,8 @@
     if (typeof ScrollTrigger !== 'undefined') {
       ScrollTrigger.refresh();
     }
-    bindLocomotiveScrollForWhatsApp();
-    scheduleWhatsAppAdaptiveUpdate();
+    bindLocomotiveScrollForFloating();
+    scheduleAdaptiveUpdate();
   }
 
   function schedulePreloaderFallback() {
@@ -1454,7 +1470,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Floating Adaptive WhatsApp Button (Dual-Layer Pixel-Exact Clip Mask)
+     Floating Adaptive Buttons (Dual-Layer Pixel-Exact Clip Mask)
      ------------------------------------------------------------------------ */
   const WA_SVG_PATH =
     'M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16' +
@@ -1477,12 +1493,37 @@
     '.case-hero-section, .case-section, .case-cta-section, .dark-section, ' +
     '.contact-header, .fixed-nav, .nav-container';
 
+  const IAMIGO_CALLOUT_KEY = 'iamigo_callout_seen_v1';
+  const IAMIGO_WIDGET_OPEN_KEY = 'iamigo_widget_open_v1';
+  const FLOATING_STACK_IGNORE_SELECTOR =
+    '.floating-whatsapp-btn, .floating-iamigo-btn, .iamigo-callout, .iamigo-widget-root';
+
+  const adaptiveButtons = [];
+  let adaptiveRafId = null;
+  let floatingGlobalHooksBound = false;
+
   let waButtonEl = null;
-  let waLayersEl = null;
-  let waWhiteLayerEl = null;
-  let waLastClipPath = '';
-  let waRafId = null;
-  let waGlobalHooksBound = false;
+  let iaButtonEl = null;
+  let iaCalloutEl = null;
+  let iaCalloutTimerId = null;
+  let iaWidgetLoadPromise = null;
+
+  function registerAdaptiveFloatingButton(btnEl, layersEl, whiteLayerEl) {
+    if (!btnEl || !layersEl || !whiteLayerEl) return;
+    for (let i = 0; i < adaptiveButtons.length; i++) {
+      if (adaptiveButtons[i].el === btnEl) {
+        adaptiveButtons[i].layersEl = layersEl;
+        adaptiveButtons[i].whiteLayerEl = whiteLayerEl;
+        return;
+      }
+    }
+    adaptiveButtons.push({
+      el: btnEl,
+      layersEl: layersEl,
+      whiteLayerEl: whiteLayerEl,
+      lastClipPath: ''
+    });
+  }
 
   function createWaSvgElement() {
     const svgNS = 'http://www.w3.org/2000/svg';
@@ -1560,7 +1601,7 @@
 
   function isIgnoredStackElement(el) {
     if (!el || el.nodeType !== 1) return true;
-    if (el.closest('.floating-whatsapp-btn')) return true;
+    if (el.closest(FLOATING_STACK_IGNORE_SELECTOR)) return true;
     if (el.closest('.loading-container')) return true;
     if (el.matches('.custom-cursor, .mouse-pos-list-image, .mouse-pos-list-image-bounce, .mouse-pos-list-btn, .mouse-pos-list-span')) {
       return true;
@@ -1767,83 +1808,115 @@
     return 'polygon(' + upper.concat(lower).join(', ') + ')';
   }
 
-  /* Celular: o botão flutuante some quando ficaria em cima de um controle importante
+  /* Celular: os botões flutuantes somem quando ficariam em cima de um controle importante
      (enviar do formulário, campo do chat, moldura do sandbox) ou com o teclado aberto. */
   const WA_COVER_TARGETS = '.btn-contact-send, .iamigo-composer, .csb-palco';
-  function updateWhatsAppCover() {
-    if (!waButtonEl) return;
+  let floatingCoverBound = false;
+
+  function applyCoverHideForButton(btnEl, isNarrow, aeIsInput) {
+    if (!btnEl || !btnEl.isConnected) return false;
     let hide = false;
-    if (window.matchMedia && window.matchMedia('(max-width: 767px)').matches) {
-      const b = waButtonEl.getBoundingClientRect();
-      document.querySelectorAll(WA_COVER_TARGETS).forEach(function (el) {
-        const r = el.getBoundingClientRect();
-        if (r.height > 0 && r.bottom > b.top - 8 && r.top < b.bottom + 8) hide = true;
-      });
-      const ae = document.activeElement;
-      if (ae && ae.matches && ae.matches('input, textarea, select')) hide = true;
+    if (isNarrow) {
+      if (aeIsInput) {
+        hide = true;
+      } else {
+        const b = btnEl.getBoundingClientRect();
+        document.querySelectorAll(WA_COVER_TARGETS).forEach(function (el) {
+          const r = el.getBoundingClientRect();
+          if (r.height > 0 && r.bottom > b.top - 8 && r.top < b.bottom + 8) hide = true;
+        });
+      }
     }
-    waButtonEl.classList.toggle('is-cover-hidden', hide);
+    btnEl.classList.toggle('is-cover-hidden', hide);
+    return hide;
   }
-  window.addEventListener('scroll', updateWhatsAppCover, { passive: true, capture: true });
-  window.addEventListener('resize', updateWhatsAppCover);
-  document.addEventListener('focusin', updateWhatsAppCover);
-  document.addEventListener('focusout', function () { setTimeout(updateWhatsAppCover, 50); });
-  setInterval(updateWhatsAppCover, 800);
 
-  function updateWhatsAppAdaptiveState() {
-    if (!waButtonEl || !waLayersEl || !waWhiteLayerEl) return;
+  function updateFloatingCover() {
+    const isNarrow = Boolean(window.matchMedia && window.matchMedia('(max-width: 767px)').matches);
+    const ae = document.activeElement;
+    const aeIsInput = Boolean(ae && ae.matches && ae.matches('input, textarea, select'));
 
+    applyCoverHideForButton(waButtonEl, isNarrow, aeIsInput);
+    const iaHidden = applyCoverHideForButton(iaButtonEl, isNarrow, aeIsInput);
+    if (iaCalloutEl && iaCalloutEl.isConnected) {
+      iaCalloutEl.classList.toggle('is-cover-hidden', iaHidden);
+    }
+  }
+
+  if (!floatingCoverBound) {
+    floatingCoverBound = true;
+    window.addEventListener('scroll', updateFloatingCover, { passive: true, capture: true });
+    window.addEventListener('resize', updateFloatingCover);
+    document.addEventListener('focusin', updateFloatingCover);
+    document.addEventListener('focusout', function () { setTimeout(updateFloatingCover, 50); });
+    setInterval(updateFloatingCover, 800);
+  }
+
+  function updateAllAdaptiveButtons() {
     const navOpen = isNavOpen();
-    waButtonEl.classList.toggle('is-nav-hidden', navOpen);
-    waButtonEl.setAttribute('aria-hidden', navOpen ? 'true' : 'false');
-    waButtonEl.tabIndex = navOpen ? -1 : 0;
 
-    if (navOpen) return;
+    if (iaCalloutEl && iaCalloutEl.isConnected) {
+      iaCalloutEl.classList.toggle('is-nav-hidden', navOpen);
+    }
 
-    const rect = waLayersEl.getBoundingClientRect();
-    const nextClip = computeAdaptiveClipPath(rect);
-    if (nextClip !== waLastClipPath) {
-      waLastClipPath = nextClip;
-      waWhiteLayerEl.style.clipPath = nextClip;
-      waWhiteLayerEl.style.webkitClipPath = nextClip;
+    for (let i = adaptiveButtons.length - 1; i >= 0; i--) {
+      const item = adaptiveButtons[i];
+      if (!item.el || !item.el.isConnected || !item.layersEl || !item.whiteLayerEl) {
+        adaptiveButtons.splice(i, 1);
+        continue;
+      }
+
+      item.el.classList.toggle('is-nav-hidden', navOpen);
+      item.el.setAttribute('aria-hidden', navOpen ? 'true' : 'false');
+      item.el.tabIndex = navOpen ? -1 : 0;
+
+      if (navOpen) continue;
+
+      const rect = item.layersEl.getBoundingClientRect();
+      const nextClip = computeAdaptiveClipPath(rect);
+      if (nextClip !== item.lastClipPath) {
+        item.lastClipPath = nextClip;
+        item.whiteLayerEl.style.clipPath = nextClip;
+        item.whiteLayerEl.style.webkitClipPath = nextClip;
+      }
     }
   }
 
-  function scheduleWhatsAppAdaptiveUpdate() {
-    if (waRafId !== null) return;
-    waRafId = requestAnimationFrame(function () {
-      waRafId = null;
-      updateWhatsAppAdaptiveState();
+  function scheduleAdaptiveUpdate() {
+    if (adaptiveRafId !== null) return;
+    adaptiveRafId = requestAnimationFrame(function () {
+      adaptiveRafId = null;
+      updateAllAdaptiveButtons();
     });
   }
 
-  function bindLocomotiveScrollForWhatsApp() {
-    if (typeof scroll !== 'undefined' && scroll && typeof scroll.on === 'function' && !scroll._waScrollBound) {
-      scroll._waScrollBound = true;
+  function bindLocomotiveScrollForFloating() {
+    if (typeof scroll !== 'undefined' && scroll && typeof scroll.on === 'function' && !scroll._floatingScrollBound) {
+      scroll._floatingScrollBound = true;
       scroll.on('scroll', function () {
-        if (waRafId !== null) {
-          cancelAnimationFrame(waRafId);
-          waRafId = null;
+        if (adaptiveRafId !== null) {
+          cancelAnimationFrame(adaptiveRafId);
+          adaptiveRafId = null;
         }
-        updateWhatsAppAdaptiveState();
+        updateAllAdaptiveButtons();
       });
     }
   }
 
-  function bindWhatsAppGlobalListeners() {
-    if (waGlobalHooksBound) return;
-    waGlobalHooksBound = true;
+  function bindFloatingGlobalListeners() {
+    if (floatingGlobalHooksBound) return;
+    floatingGlobalHooksBound = true;
 
-    window.addEventListener('scroll', scheduleWhatsAppAdaptiveUpdate, { passive: true });
-    document.addEventListener('scroll', scheduleWhatsAppAdaptiveUpdate, { passive: true, capture: true });
-    window.addEventListener('resize', scheduleWhatsAppAdaptiveUpdate, { passive: true });
+    window.addEventListener('scroll', scheduleAdaptiveUpdate, { passive: true });
+    document.addEventListener('scroll', scheduleAdaptiveUpdate, { passive: true, capture: true });
+    window.addEventListener('resize', scheduleAdaptiveUpdate, { passive: true });
     window.addEventListener('wheel', function () {
-      bindLocomotiveScrollForWhatsApp();
-      scheduleWhatsAppAdaptiveUpdate();
+      bindLocomotiveScrollForFloating();
+      scheduleAdaptiveUpdate();
     }, { passive: true });
     window.addEventListener('touchmove', function () {
-      bindLocomotiveScrollForWhatsApp();
-      scheduleWhatsAppAdaptiveUpdate();
+      bindLocomotiveScrollForFloating();
+      scheduleAdaptiveUpdate();
     }, { passive: true });
 
     if (typeof MutationObserver !== 'undefined' && document.body) {
@@ -1851,15 +1924,15 @@
         let shouldUpdate = false;
         for (let i = 0; i < mutations.length; i++) {
           const m = mutations[i];
-          if (m.target && m.target.closest && m.target.closest('.floating-whatsapp-btn')) {
+          if (m.target && m.target.closest && m.target.closest(FLOATING_STACK_IGNORE_SELECTOR)) {
             continue;
           }
           shouldUpdate = true;
           break;
         }
         if (shouldUpdate) {
-          bindLocomotiveScrollForWhatsApp();
-          scheduleWhatsAppAdaptiveUpdate();
+          bindLocomotiveScrollForFloating();
+          scheduleAdaptiveUpdate();
         }
       });
       observer.observe(document.body, {
@@ -1871,15 +1944,19 @@
     }
   }
 
+  window.portfolioRefreshFloatingContrast = scheduleAdaptiveUpdate;
+
   function initFloatingWhatsApp() {
     const existing = document.getElementById('floating-whatsapp-btn');
     if (existing) {
       waButtonEl = existing;
-      waLayersEl = existing.querySelector('.floating-whatsapp-layers');
-      waWhiteLayerEl = existing.querySelector('.floating-whatsapp-layer-white');
+      const existingLayers = existing.querySelector('.floating-whatsapp-layers');
+      const existingWhite = existing.querySelector('.floating-whatsapp-layer-white');
+      registerAdaptiveFloatingButton(existing, existingLayers, existingWhite);
       syncWhatsAppButtonAttrs();
-      bindLocomotiveScrollForWhatsApp();
-      scheduleWhatsAppAdaptiveUpdate();
+      bindFloatingGlobalListeners();
+      bindLocomotiveScrollForFloating();
+      scheduleAdaptiveUpdate();
       return;
     }
 
@@ -1923,18 +2000,446 @@
       }
     });
 
-    btn.addEventListener('mouseenter', scheduleWhatsAppAdaptiveUpdate);
-    btn.addEventListener('mouseleave', scheduleWhatsAppAdaptiveUpdate);
-    btn.addEventListener('transitionend', scheduleWhatsAppAdaptiveUpdate);
+    btn.addEventListener('mouseenter', scheduleAdaptiveUpdate);
+    btn.addEventListener('mouseleave', scheduleAdaptiveUpdate);
+    btn.addEventListener('transitionend', scheduleAdaptiveUpdate);
 
     waButtonEl = btn;
-    waLayersEl = layers;
-    waWhiteLayerEl = whiteLayer;
+    registerAdaptiveFloatingButton(btn, layers, whiteLayer);
 
     syncWhatsAppButtonAttrs();
-    bindWhatsAppGlobalListeners();
-    bindLocomotiveScrollForWhatsApp();
-    updateWhatsAppAdaptiveState();
+    bindFloatingGlobalListeners();
+    bindLocomotiveScrollForFloating();
+    updateAllAdaptiveButtons();
+  }
+
+  /* ------------------------------------------------------------------------
+     Floating Adaptive I.Amigo Button, One-Time Callout & Lazy Widget Loader
+     ------------------------------------------------------------------------ */
+  function resolveAssetsBase() {
+    const scripts = document.querySelectorAll('script[src]');
+    for (let i = 0; i < scripts.length; i++) {
+      const rawSrc = scripts[i].getAttribute('src') || '';
+      if (rawSrc.indexOf('portfolio-core.js') !== -1) {
+        const match = rawSrc.match(/^(.*\/)?assets\//i);
+        if (match) return match[0];
+      }
+    }
+    const path = (window.location.pathname || '').toLowerCase();
+    return path.indexOf('/404') !== -1 || path.split('/').length > 2 ? '/assets/' : 'assets/';
+  }
+
+  function resolveRootBase() {
+    return resolveAssetsBase().replace(/assets\/?$/i, '');
+  }
+
+  window.portfolioResolveAssetsBase = resolveAssetsBase;
+  window.portfolioResolveRootBase = resolveRootBase;
+
+  function loadStylesheetOnce(href, attrName) {
+    return new Promise(function (resolve) {
+      const existing = document.querySelector('link[' + attrName + ']') ||
+        document.querySelector('link[href="' + href + '"]');
+      if (existing) {
+        resolve();
+        return;
+      }
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      link.setAttribute(attrName, 'true');
+      let settled = false;
+      const done = function () {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      link.addEventListener('load', done, { once: true });
+      link.addEventListener('error', done, { once: true });
+      setTimeout(done, 1500);
+      (document.head || document.documentElement).appendChild(link);
+    });
+  }
+
+  function loadScriptOnce(src, globalName, attrName) {
+    return new Promise(function (resolve, reject) {
+      if (globalName && window[globalName]) {
+        resolve(window[globalName]);
+        return;
+      }
+      const existing = document.querySelector('script[' + attrName + ']') ||
+        document.querySelector('script[src="' + src + '"]');
+      if (existing) {
+        if (globalName && window[globalName]) {
+          resolve(window[globalName]);
+          return;
+        }
+        existing.addEventListener('load', function () {
+          resolve(globalName ? window[globalName] : true);
+        }, { once: true });
+        existing.addEventListener('error', function () {
+          reject(new Error('Failed to load ' + src));
+        }, { once: true });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = src;
+      script.defer = true;
+      script.setAttribute(attrName, 'true');
+      script.addEventListener('load', function () {
+        resolve(globalName ? window[globalName] : true);
+      }, { once: true });
+      script.addEventListener('error', function () {
+        script.remove();
+        reject(new Error('Failed to load ' + src));
+      }, { once: true });
+      (document.body || document.head || document.documentElement).appendChild(script);
+    });
+  }
+
+  function ensureIAmigoWidgetLoaded() {
+    if (window.IAmigoEngine && window.IAmigoWidget) {
+      return Promise.resolve(window.IAmigoWidget);
+    }
+    if (iaWidgetLoadPromise) return iaWidgetLoadPromise;
+
+    const assetsBase = resolveAssetsBase();
+    iaWidgetLoadPromise = Promise.all([
+      loadStylesheetOnce(assetsBase + 'css/iamigo-widget.css', 'data-iamigo-widget-css'),
+      loadScriptOnce(assetsBase + 'js/iamigo-engine.js', 'IAmigoEngine', 'data-iamigo-engine-js')
+    ])
+      .then(function () {
+        return loadScriptOnce(assetsBase + 'js/iamigo-widget.js', 'IAmigoWidget', 'data-iamigo-widget-js');
+      })
+      .then(function () {
+        return window.IAmigoWidget || null;
+      })
+      .catch(function (err) {
+        iaWidgetLoadPromise = null;
+        throw err;
+      });
+
+    return iaWidgetLoadPromise;
+  }
+
+  function createIAmigoLayerSvgs() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const frag = document.createDocumentFragment();
+
+    const chatSvg = document.createElementNS(svgNS, 'svg');
+    chatSvg.setAttribute('viewBox', '0 0 32 32');
+    chatSvg.setAttribute('aria-hidden', 'true');
+    chatSvg.setAttribute('focusable', 'false');
+    chatSvg.setAttribute('class', 'floating-iamigo-svg floating-iamigo-svg-chat');
+
+    const bubble = document.createElementNS(svgNS, 'path');
+    bubble.setAttribute(
+      'd',
+      'M16 4.75C9.79 4.75 4.75 9.28 4.75 14.88c0 2.52 1.01 4.82 2.68 6.6' +
+      '-.23 1.62-.93 3.05-1.82 4.08-.21.24-.02.61.3.57 1.93-.24 3.83-.9 5.3-1.87' +
+      ' 1.5.5 3.12.77 4.79.77 6.21 0 11.25-4.53 11.25-10.15S22.21 4.75 16 4.75Z'
+    );
+    bubble.setAttribute('fill', 'none');
+    bubble.setAttribute('stroke', 'currentColor');
+    bubble.setAttribute('stroke-width', '2.2');
+    bubble.setAttribute('stroke-linecap', 'round');
+    bubble.setAttribute('stroke-linejoin', 'round');
+
+    const orb = document.createElementNS(svgNS, 'circle');
+    orb.setAttribute('cx', '14.6');
+    orb.setAttribute('cy', '15.0');
+    orb.setAttribute('r', '3.1');
+    orb.setAttribute('fill', 'var(--iamigo-accent)');
+
+    const spark = document.createElementNS(svgNS, 'path');
+    spark.setAttribute('d', 'M20.6 8.9 L21.25 10.65 L23.0 11.3 L21.25 11.95 L20.6 13.7 L19.95 11.95 L18.2 11.3 L19.95 10.65 Z');
+    spark.setAttribute('fill', 'var(--iamigo-accent)');
+
+    const onlineHalo = document.createElementNS(svgNS, 'circle');
+    onlineHalo.setAttribute('cx', '25.2');
+    onlineHalo.setAttribute('cy', '6.8');
+    onlineHalo.setAttribute('r', '3.5');
+    onlineHalo.setAttribute('fill', 'var(--iamigo-halo)');
+
+    const onlineDot = document.createElementNS(svgNS, 'circle');
+    onlineDot.setAttribute('cx', '25.2');
+    onlineDot.setAttribute('cy', '6.8');
+    onlineDot.setAttribute('r', '2.2');
+    onlineDot.setAttribute('fill', '#34D399');
+
+    chatSvg.appendChild(bubble);
+    chatSvg.appendChild(orb);
+    chatSvg.appendChild(spark);
+    chatSvg.appendChild(onlineHalo);
+    chatSvg.appendChild(onlineDot);
+
+    const closeSvg = document.createElementNS(svgNS, 'svg');
+    closeSvg.setAttribute('viewBox', '0 0 24 24');
+    closeSvg.setAttribute('aria-hidden', 'true');
+    closeSvg.setAttribute('focusable', 'false');
+    closeSvg.setAttribute('class', 'floating-iamigo-svg floating-iamigo-svg-close');
+
+    const closePath = document.createElementNS(svgNS, 'path');
+    closePath.setAttribute('d', 'M6.5 6.5 L17.5 17.5 M17.5 6.5 L6.5 17.5');
+    closePath.setAttribute('fill', 'none');
+    closePath.setAttribute('stroke', 'currentColor');
+    closePath.setAttribute('stroke-width', '2.2');
+    closePath.setAttribute('stroke-linecap', 'round');
+    closeSvg.appendChild(closePath);
+
+    frag.appendChild(chatSvg);
+    frag.appendChild(closeSvg);
+    return frag;
+  }
+
+  function hasSeenIAmigoCallout() {
+    try {
+      if (window.localStorage && window.localStorage.getItem(IAMIGO_CALLOUT_KEY) === '1') return true;
+    } catch (e) {}
+    try {
+      if (window.sessionStorage && window.sessionStorage.getItem(IAMIGO_CALLOUT_KEY) === '1') return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function markIAmigoCalloutSeen() {
+    try {
+      if (window.localStorage) window.localStorage.setItem(IAMIGO_CALLOUT_KEY, '1');
+    } catch (e) {}
+    try {
+      if (window.sessionStorage) window.sessionStorage.setItem(IAMIGO_CALLOUT_KEY, '1');
+    } catch (e) {}
+  }
+
+  function isIAmigoWidgetOpenState() {
+    if (window.IAmigoWidget && typeof window.IAmigoWidget.isOpen === 'function') {
+      return !!window.IAmigoWidget.isOpen();
+    }
+    try {
+      return window.sessionStorage && window.sessionStorage.getItem(IAMIGO_WIDGET_OPEN_KEY) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function syncIAmigoButtonAttrs() {
+    if (!iaButtonEl) return;
+    const t = DICT[currentLang] || DICT.pt;
+    const expanded = iaButtonEl.getAttribute('aria-expanded') === 'true';
+    iaButtonEl.setAttribute('aria-label', expanded ? t.ia_fab_aria_close : t.ia_fab_aria_open);
+    iaButtonEl.setAttribute('title', expanded ? t.ia_fab_aria_close : t.ia_fab_title);
+  }
+
+  function syncIAmigoCalloutText() {
+    if (!iaCalloutEl) return;
+    const t = DICT[currentLang] || DICT.pt;
+    const textEl = iaCalloutEl.querySelector('.iamigo-callout-text');
+    const closeEl = iaCalloutEl.querySelector('.iamigo-callout-close');
+    if (textEl) textEl.textContent = t.ia_callout_text;
+    if (closeEl) {
+      closeEl.setAttribute('aria-label', t.ia_callout_close);
+      closeEl.setAttribute('title', t.ia_callout_close);
+    }
+  }
+
+  function dismissIAmigoCallout(markSeen) {
+    if (iaCalloutTimerId !== null) {
+      clearTimeout(iaCalloutTimerId);
+      iaCalloutTimerId = null;
+    }
+    if (markSeen) {
+      markIAmigoCalloutSeen();
+    }
+    if (!iaCalloutEl) return;
+    const el = iaCalloutEl;
+    iaCalloutEl = null;
+    el.classList.remove('is-visible');
+    setTimeout(function () {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 260);
+  }
+
+  function showIAmigoCallout() {
+    iaCalloutTimerId = null;
+    if (hasSeenIAmigoCallout()) return;
+    if (detectPageKey() === 'iamigo') return;
+    if (isNavOpen() || isIAmigoWidgetOpenState()) return;
+    if (!iaButtonEl || !iaButtonEl.isConnected || iaCalloutEl) return;
+
+    const t = DICT[currentLang] || DICT.pt;
+    const callout = document.createElement('div');
+    callout.id = 'iamigo-callout';
+    callout.className = 'iamigo-callout';
+    callout.setAttribute('role', 'region');
+    callout.setAttribute('aria-label', t.ia_fab_title);
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'iamigo-callout-trigger';
+
+    const dot = document.createElement('span');
+    dot.className = 'iamigo-callout-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'iamigo-callout-text';
+    textSpan.textContent = t.ia_callout_text;
+
+    trigger.appendChild(dot);
+    trigger.appendChild(textSpan);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'iamigo-callout-close';
+    closeBtn.setAttribute('aria-label', t.ia_callout_close);
+    closeBtn.setAttribute('title', t.ia_callout_close);
+    closeBtn.textContent = '✕';
+
+    trigger.addEventListener('click', function () {
+      dismissIAmigoCallout(true);
+      ensureIAmigoWidgetLoaded()
+        .then(function (widget) {
+          if (widget && typeof widget.open === 'function') {
+            widget.open({ source: 'callout' });
+          }
+        })
+        .catch(function () {});
+    });
+
+    closeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      dismissIAmigoCallout(true);
+    });
+
+    callout.appendChild(trigger);
+    callout.appendChild(closeBtn);
+    document.body.appendChild(callout);
+    iaCalloutEl = callout;
+
+    markIAmigoCalloutSeen();
+    requestAnimationFrame(function () {
+      if (iaCalloutEl === callout) {
+        callout.classList.add('is-visible');
+      }
+    });
+  }
+
+  function scheduleIAmigoCallout() {
+    if (iaCalloutTimerId !== null || iaCalloutEl || hasSeenIAmigoCallout()) return;
+    if (detectPageKey() === 'iamigo' || isIAmigoWidgetOpenState()) return;
+
+    const armTimer = function () {
+      if (iaCalloutTimerId !== null || hasSeenIAmigoCallout()) return;
+      iaCalloutTimerId = setTimeout(showIAmigoCallout, 3800);
+    };
+
+    if (document.readyState === 'complete') {
+      armTimer();
+    } else {
+      window.addEventListener('load', armTimer, { once: true });
+    }
+  }
+
+  function initFloatingIAmigo() {
+    if (detectPageKey() === 'iamigo') {
+      dismissIAmigoCallout(false);
+      if (iaButtonEl && iaButtonEl.parentNode) {
+        iaButtonEl.parentNode.removeChild(iaButtonEl);
+      }
+      iaButtonEl = null;
+      if (window.IAmigoWidget && typeof window.IAmigoWidget.close === 'function') {
+        window.IAmigoWidget.close({ silent: true, preserveSessionFlag: true });
+      }
+      return;
+    }
+
+    const existing = document.getElementById('floating-iamigo-btn');
+    if (existing) {
+      iaButtonEl = existing;
+      const existingLayers = existing.querySelector('.floating-iamigo-layers');
+      const existingWhite = existing.querySelector('.floating-iamigo-layer-white');
+      registerAdaptiveFloatingButton(existing, existingLayers, existingWhite);
+      syncIAmigoButtonAttrs();
+      bindFloatingGlobalListeners();
+      bindLocomotiveScrollForFloating();
+      scheduleAdaptiveUpdate();
+      if (isIAmigoWidgetOpenState()) {
+        ensureIAmigoWidgetLoaded()
+          .then(function (widget) {
+            if (widget && detectPageKey() !== 'iamigo') widget.open({ restore: true });
+          })
+          .catch(function () {});
+      } else {
+        scheduleIAmigoCallout();
+      }
+      return;
+    }
+
+    if (!document.body) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'floating-iamigo-btn';
+    btn.className = 'floating-iamigo-btn';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'iamigo-widget-dialog');
+
+    const layers = document.createElement('span');
+    layers.className = 'floating-iamigo-layers';
+    layers.setAttribute('aria-hidden', 'true');
+
+    const navyLayer = document.createElement('span');
+    navyLayer.className = 'floating-iamigo-layer floating-iamigo-layer-navy';
+    navyLayer.appendChild(createIAmigoLayerSvgs());
+
+    const whiteLayer = document.createElement('span');
+    whiteLayer.className = 'floating-iamigo-layer floating-iamigo-layer-white';
+    whiteLayer.appendChild(createIAmigoLayerSvgs());
+
+    layers.appendChild(navyLayer);
+    layers.appendChild(whiteLayer);
+    btn.appendChild(layers);
+    document.body.appendChild(btn);
+
+    const preload = function () {
+      ensureIAmigoWidgetLoaded().catch(function () {});
+    };
+    btn.addEventListener('pointerenter', preload, { once: true });
+    btn.addEventListener('focus', preload, { once: true });
+    btn.addEventListener('click', function () {
+      dismissIAmigoCallout(true);
+      ensureIAmigoWidgetLoaded()
+        .then(function (widget) {
+          if (widget && typeof widget.toggle === 'function') {
+            widget.toggle({ source: 'fab' });
+          }
+        })
+        .catch(function () {});
+    });
+
+    btn.addEventListener('mouseenter', scheduleAdaptiveUpdate);
+    btn.addEventListener('mouseleave', scheduleAdaptiveUpdate);
+    btn.addEventListener('transitionend', scheduleAdaptiveUpdate);
+
+    iaButtonEl = btn;
+    registerAdaptiveFloatingButton(btn, layers, whiteLayer);
+
+    syncIAmigoButtonAttrs();
+    bindFloatingGlobalListeners();
+    bindLocomotiveScrollForFloating();
+    updateAllAdaptiveButtons();
+
+    if (isIAmigoWidgetOpenState()) {
+      ensureIAmigoWidgetLoaded()
+        .then(function (widget) {
+          if (widget && detectPageKey() !== 'iamigo') {
+            widget.open({ restore: true });
+          }
+        })
+        .catch(function () {});
+    } else {
+      scheduleIAmigoCallout();
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -1946,6 +2451,7 @@
     initAllFluidSpheres();
     initContactAjaxForm();
     initFloatingWhatsApp();
+    initFloatingIAmigo();
   }
 
   document.addEventListener('click', function (e) {
