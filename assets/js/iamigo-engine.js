@@ -40,7 +40,7 @@
       ia_practice_en_prompt: "Awesome! Let's practice English together. Can you teach me a cool everyday phrase?",
       ia_open_full: 'Abrir em tela cheia',
       ia_close: 'Fechar',
-      ia_callout: 'Oi! Sou a I.Amigo :) Vamos bater um papo?',
+      ia_callout: 'Oi! Sou a I.Amigo :) Bora papear?',
       chips: [
         'Como foi o seu dia?',
         'Me indica uma música ou filme?',
