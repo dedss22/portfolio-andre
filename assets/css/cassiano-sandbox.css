@@ -156,3 +156,26 @@
 @media (max-width: 560px) {
   .csb-palco { height: min(620px, calc(100vh - 24px)); height: min(620px, calc(100svh - 24px)); }
 }
+
+/* ------------------------------------------------------------------ Escolha: ver o site ou ser o dono */
+.csb-escolha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.csb-escolha[hidden], .csb-dono[hidden] { display: none; }
+.csb-opcao { display: flex; flex-direction: column; gap: 0.7rem; padding: 1.4rem 1.4rem 1.5rem; border-radius: 18px; background: #10192B; border: 1px solid rgba(255, 255, 255, 0.1); }
+.csb-opcao.is-destaque { border-color: rgba(56, 189, 248, 0.55); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.15), 0 18px 50px rgba(2, 132, 199, 0.18); }
+.csb-opcao-ico { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #131E35; border: 1px solid rgba(56, 189, 248, 0.4); color: #7DD3FC; }
+.csb-opcao-tit { color: #FFFFFF !important; font-size: clamp(1.25rem, 1.8vw, 1.55rem) !important; font-weight: 500 !important; line-height: 1.2 !important; margin: 0 !important; }
+.csb-opcao-txt { color: rgba(255, 255, 255, 0.78) !important; font-size: 1rem !important; line-height: 1.55 !important; margin: 0 !important; flex: 1; opacity: 1 !important; transform: none !important; }
+.csb-opcao .csb-acoes { margin-top: 0.3rem; }
+@media (max-width: 720px) { .csb-escolha { grid-template-columns: 1fr; } }
+
+/* Modo dono: só o essencial; a orientação fica nos balões dentro do painel. */
+.csb-dono .csb-steps, .csb-dono .csb-guia { display: none !important; }
+.csb-dono .csb-tour { padding: 0.75rem 1rem; }
+.csb-dono .csb-tour-top { margin-bottom: 0; }
+.csb-agora { margin: 0 !important; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.6rem; color: #FFFFFF !important; font-size: 1rem !important; opacity: 1 !important; transform: none !important; }
+.csb-agora-n { color: #7DD3FC; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.csb-agora strong { font-weight: 600; }
+/* Destaque breve da moldura quando a página rola até o passo seguinte */
+.csb-browser { transition: box-shadow .4s ease, border-color .4s ease; }
+.csb-browser.csb-foco { border-color: #F2C94C; box-shadow: 0 0 0 3px rgba(242, 201, 76, 0.45), 0 28px 75px rgba(0, 0, 0, 0.5); }
+@media (prefers-reduced-motion: reduce) { .csb-browser { transition: none; } }

@@ -149,6 +149,15 @@
       cassiano_sb_s5: 'Faça uma pré-reserva',
       cassiano_sb_s6: 'Confira na agenda',
       cassiano_sb_s7: 'Abra a planilha',
+      cassiano_sb_choose_title: 'Conheça o projeto',
+      cassiano_sb_choose_sub: 'Escolha um caminho: ver o site como o cliente final vê, ou entrar no painel e fazer o que o dono faz.',
+      cassiano_sb_opt_site_t: 'Ver o site',
+      cassiano_sb_opt_site_d: 'O site no ar, como o cliente final vê: imóveis à venda, temporada e contato.',
+      cassiano_sb_opt_site_btn: 'Abrir o site ↗',
+      cassiano_sb_opt_site_gal: 'Ver as telas aqui',
+      cassiano_sb_opt_dono_d: '7 passos guiados, cerca de 3 minutos: entre no painel, cadastre um imóvel, publique e receba uma pré-reserva. Dados fictícios: nada afeta o site real.',
+      cassiano_sb_opt_dono_btn: 'Começar',
+      cassiano_sb_exit: 'Sair da demonstração',
       cassiano_sb_next: 'Próximo passo',
       cassiano_sb_end: 'Encerrar tour',
       cassiano_sb_tab_panel: 'Painel do Cassiano',
@@ -390,6 +399,15 @@
       cassiano_sb_s5: 'Pre-book a house',
       cassiano_sb_s6: 'Check the agenda',
       cassiano_sb_s7: 'Open the spreadsheet',
+      cassiano_sb_choose_title: 'Explore the project',
+      cassiano_sb_choose_sub: 'Pick a path: see the website as a customer does, or step into the admin panel and do what the owner does.',
+      cassiano_sb_opt_site_t: 'See the website',
+      cassiano_sb_opt_site_d: 'The live website, as customers see it: listings for sale, vacation rentals and contact.',
+      cassiano_sb_opt_site_btn: 'Open the website ↗',
+      cassiano_sb_opt_site_gal: 'See the screens here',
+      cassiano_sb_opt_dono_d: '7 guided steps, about 3 minutes: sign in, add a listing, publish it and receive a pre-booking. Sample data: nothing touches the real website.',
+      cassiano_sb_opt_dono_btn: 'Start',
+      cassiano_sb_exit: 'Leave the demo',
       cassiano_sb_next: 'Next step',
       cassiano_sb_end: 'End tour',
       cassiano_sb_tab_panel: 'Cassiano’s panel',
@@ -1769,7 +1787,7 @@
 
   /* Celular: o botão flutuante some quando ficaria em cima de um controle importante
      (enviar do formulário, campo do chat, moldura do sandbox) ou com o teclado aberto. */
-  const WA_COVER_TARGETS = '.btn-contact-send, .iamigo-composer, .csb-palco';
+  const WA_COVER_TARGETS = '.btn-contact-send, .iamigo-composer, .csb-palco, .csb-opcao .csb-btn';
   function updateWhatsAppCover() {
     if (!waButtonEl) return;
     let hide = false;

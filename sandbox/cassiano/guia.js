@@ -81,6 +81,7 @@
       if (cel) l.push({ id: 'planilha-cel', etapa: 'planilha', el: cel, texto: 'Na planilha do dono, a <strong>sua pré-reserva</strong> aparece em amarelo.' });
       l.push({ id: 'planilha-baixar', etapa: 'planilha', el: q('#pl-baixar'), texto: 'Clique em <strong>Baixar .xlsx</strong> para abrir a mesma planilha no Excel.' });
     }
+    if (!passo && !/planilha\.html$/.test(caminho)) return [];   // ciclo completo: sem balões de passo (o "Me guie" continua)
     var v = vistos();
     return l.filter(function (x) { return x && !v[x.id]; });
   }
@@ -119,6 +120,7 @@
       ac.appendChild(botao('Pular guia', '', function () { ss(K_OFF, '1'); fechar(); }));
       balao.appendChild(et); balao.appendChild(tx); balao.appendChild(ac);
       if (it.el && visivel(it.el)) rolarDentro(it.el);
+      if (EMB) { try { window.parent.postMessage({ tipo: 'cassiano-sandbox:foco' }, location.origin); } catch (e) { /* sem moldura */ } }
     }
     if (alvo !== it.el) { limparAlvo(); if (it.el) { alvo = it.el; alvo.classList.add('gui-alvo'); if (getComputedStyle(alvo).position === 'static') alvo.classList.add('gui-alvo-rel'); } }
     balao.hidden = false;

@@ -34,6 +34,7 @@
         'De volta ao painel: a <strong>Agenda geral</strong> já abre no período certo. Clique na faixa tracejada da sua pré-reserva para ver a <strong>validade</strong>.',
         'Esta é a planilha que o dono baixa. A sua pré-reserva aparece em amarelo. Clique em <strong>“Baixar .xlsx”</strong> para abrir no Excel.'
       ],
+      completo: 'Ciclo completo', explore: 'Explore à vontade ou saia da demonstração.',
       ok: 'Feito!', passo: 'Passo', de: 'de', concluidos: 'concluídos', fim: 'Pronto! Você fez o ciclo completo do dono: cadastrou, publicou, recebeu uma pré-reserva e conferiu a planilha.',
       restaurar: 'Restaurar dados', confirmar: 'Toque de novo para confirmar', restaurado: 'Dados de demonstração restaurados.',
       carregando: 'Carregando a demonstração…', fechar: 'Fechar', anterior: 'Imagem anterior', proxima: 'Próxima imagem', imagem: 'Imagem'
@@ -48,6 +49,7 @@
         'Back in the panel: the <strong>Agenda geral</strong> (combined calendar) already opens on the right period. Click your dashed pre-booking bar to see its <strong>expiry</strong>.',
         'This is the spreadsheet the owner downloads. Your pre-booking appears in yellow. Click <strong>“Baixar .xlsx”</strong> to open it in Excel.'
       ],
+      completo: 'Full cycle done', explore: 'Explore freely or leave the demo.',
       ok: 'Done!', passo: 'Step', de: 'of', concluidos: 'completed', fim: 'All set! You went through the owner’s full cycle: added a listing, published it, received a pre-booking and checked the spreadsheet.',
       restaurar: 'Reset data', confirmar: 'Tap again to confirm', restaurado: 'Demo data restored.',
       carregando: 'Loading the demo…', fechar: 'Close', anterior: 'Previous image', proxima: 'Next image', imagem: 'Image'
@@ -143,6 +145,12 @@
       raiz.querySelector('[data-csb-feitos]').textContent = String(feitos);
       raiz.querySelector('.csb-barra span').style.width = Math.round(feitos / PASSOS.length * 100) + '%';
       raiz.querySelector('.csb-barra').setAttribute('aria-valuenow', String(feitos));
+      var prox = -1; for (var j = 0; j < PASSOS.length; j++) if (!p[PASSOS[j].id]) { prox = j; break; }
+      var x = t(), elN = raiz.querySelector('[data-csb-agora-n]'), elA = raiz.querySelector('[data-csb-agora]');
+      if (elN && elA) {
+        if (prox < 0) { elN.textContent = x.completo; elA.textContent = x.explore; }
+        else { elN.textContent = x.passo + ' ' + (prox + 1) + ' ' + x.de + ' ' + PASSOS.length; elA.textContent = passosEl[prox] ? passosEl[prox].textContent.replace(/^\s*\d+/, '').trim() : ''; }
+      }
       return p;
     }
     function mostrarGuia(ok) {
@@ -163,16 +171,45 @@
     passosEl.forEach(function (b, i) { b.addEventListener('click', function () { tourAtivo = true; irPasso(i); }); });
     guiaProx.addEventListener('click', function () { irPasso(passoAtual + 1); });
     guiaFim.addEventListener('click', function () { tourAtivo = false; desenharProgresso(); mostrarGuia(); });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-csb-comecar]'), function (b) {
-      b.addEventListener('click', function () {
-        tourAtivo = true;
-        var p = lerProgresso(), primeiro = 0;
-        while (primeiro < PASSOS.length - 1 && p[PASSOS[primeiro].id]) primeiro++;
-        irPasso(primeiro);
-        rolarAte(raiz);
-      });
-    });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-csb-ir]'), function (b) { b.addEventListener('click', function () { rolarAte(raiz); }); });
+    // ---- escolha: ver o site ou ser o dono
+    var escolha = raiz.querySelector('[data-csb-escolha]'), dono = raiz.querySelector('[data-csb-dono]'), browser = raiz.querySelector('.csb-browser');
+    function entrarDono() {
+      raiz.setAttribute('data-modo', 'dono');
+      if (escolha) escolha.hidden = true;
+      if (dono) dono.hidden = false;
+      atualizarLoco();
+      tourAtivo = true;
+      var p = lerProgresso(), primeiro = 0;
+      while (primeiro < PASSOS.length - 1 && p[PASSOS[primeiro].id]) primeiro++;
+      irPasso(primeiro);
+      setTimeout(function () { focarPalco(true); }, 60);
+    }
+    function sairDono() {
+      raiz.setAttribute('data-modo', 'escolha');
+      if (dono) dono.hidden = true;
+      if (escolha) escolha.hidden = false;
+      tourAtivo = false; atualizarLoco(); rolarAte(raiz);
+    }
+    /* A página acompanha o balão: traz a moldura inteira para a tela (centralizada quando cabe)
+       e dá um destaque rápido na borda. */
+    var ultimoFoco = 0;
+    function focarPalco(forcar) {
+      if (!browser || (dono && dono.hidden)) return;
+      var agora = Date.now(); if (!forcar && agora - ultimoFoco < 700) return; ultimoFoco = agora;
+      var r = browser.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight;
+      var cabe = r.height <= vh - 16, dentro = r.top >= -4 && r.bottom <= vh + 4;
+      if (!dentro || forcar) {
+        var off = cabe ? -Math.round((vh - r.height) / 2) : -12;
+        try {
+          if (document.documentElement.classList.contains('has-scroll-smooth') && typeof scroll !== 'undefined' && scroll && typeof scroll.scrollTo === 'function') scroll.scrollTo(browser, { offset: off, duration: reduzido ? 0 : 700 });
+          else window.scrollTo({ top: Math.max(0, window.scrollY + r.top + off), behavior: reduzido ? 'auto' : 'smooth' });
+        } catch (e) { browser.scrollIntoView(); }
+      }
+      browser.classList.add('csb-foco'); setTimeout(function () { browser.classList.remove('csb-foco'); }, 1300);
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-csb-comecar], [data-csb-ir]'), function (b) { b.addEventListener('click', entrarDono); });
+    var bSair = raiz.querySelector('[data-csb-sair]'); if (bSair) bSair.addEventListener('click', sairDono);
+    Array.prototype.forEach.call(raiz.querySelectorAll('[data-csb-galeria]'), function (a) { a.addEventListener('click', function (e) { var g = document.getElementById('galeria'); if (g) { e.preventDefault(); rolarAte(g); } }); });
     function aoProgresso(passo) {
       var p = desenharProgresso();
       if (!tourAtivo || PASSOS[passoAtual].id !== passo) return;
@@ -183,9 +220,11 @@
     window.addEventListener('message', function (e) {
       if (e.origin !== location.origin || !e.data || typeof e.data.tipo !== 'string') return;
       if (e.data.tipo === 'cassiano-sandbox:progresso') aoProgresso(e.data.passo);
+      else if (e.data.tipo === 'cassiano-sandbox:foco') focarPalco(false);
       else if (e.data.tipo === 'cassiano-sandbox:abrir' && ABAS[e.data.aba]) {
         abrir(e.data.aba, e.data.pagina ? (e.data.aba === 'painel' ? 'admin/' : '') + e.data.pagina : null);
         if (tourAtivo) { for (var i = 0; i < PASSOS.length; i++) if (PASSOS[i].aba === e.data.aba && !lerProgresso()[PASSOS[i].id]) { passoAtual = i; break; } desenharProgresso(); mostrarGuia(false); }
+        focarPalco(true);
       } else if (e.data.tipo === 'cassiano-sandbox:restaurado') { desenharProgresso(); recarregarOutros(); }
     });
     window.addEventListener('storage', function (e) { if (e.key === CHAVE || e.key === null) desenharProgresso(); });
@@ -215,14 +254,7 @@
 
     window.addEventListener('portfolio:langchange', function () { bRest.textContent = t().restaurar; carregando.textContent = t().carregando; mostrarGuia(); });
     desenharProgresso();
-    // carrega a primeira aba so quando a moldura chega perto da tela (pagina mais leve)
-    var iniciar = function () { if (!atual) abrir('painel'); };
-    if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { iniciar(); io.disconnect(); } }, { rootMargin: '400px 0px' });
-      io.observe(palco);
-    } else iniciar();
-    // Locomotive (smooth, só no desktop) pode atrasar o observer; no celular o observer basta e nada é baixado sem rolar até a moldura.
-    if (document.documentElement.classList.contains('has-scroll-smooth')) setTimeout(iniciar, 6000);
+    // nada é carregado até o visitante escolher "Experimente ser o dono" (página mais leve)
   }
 
   // ---------------------------------------------------------------- galeria + lightbox

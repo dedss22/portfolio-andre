@@ -957,21 +957,37 @@
                      <div class="csb-intro">
                         <div>
                            <span class="csb-badge"><span class="csb-dot" aria-hidden="true"></span><span data-i18n="cassiano_sb_badge">Demo interativa • Dados fictícios</span></span>
-                           <h2 class="csb-title" id="csb-titulo" data-i18n="cassiano_sb_title">Experimente ser o dono</h2>
-                           <p class="csb-sub" data-i18n="cassiano_sb_sub">Entre no painel do Cassiano, cadastre um imóvel, publique no site, faça uma pré-reserva como visitante e veja tudo chegar na planilha da agenda. É o mesmo painel do projeto, rodando aqui com dados de exemplo.</p>
-                        </div>
-                        <div class="csb-acoes">
-                           <button type="button" class="csb-btn csb-btn-primario" data-csb-comecar><span data-i18n="cassiano_sb_btn_tour">Começar o tour</span></button>
-                           <a class="csb-btn csb-btn-sec" href="https://www.cassianoimoveiss.com.br/" target="_blank" rel="noopener"><span data-i18n="cassiano_sb_btn_live">Ver site no ar ↗</span></a>
+                           <h2 class="csb-title" id="csb-titulo" data-i18n="cassiano_sb_choose_title">Conheça o projeto</h2>
+                           <p class="csb-sub" data-i18n="cassiano_sb_choose_sub">Escolha um caminho: ver o site como o cliente final vê, ou entrar no painel e fazer o que o dono faz.</p>
                         </div>
                      </div>
 
-                     <p class="csb-safe" role="note"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg><span data-i18n="cassiano_sb_safe">Você está no lugar do dono: teste à vontade, nada aqui afeta o site real. Os dados são fictícios e ficam só no seu navegador.</span></p>
+                     <div class="csb-escolha" data-csb-escolha>
+                        <article class="csb-opcao">
+                           <span class="csb-opcao-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+                           <h3 class="csb-opcao-tit" data-i18n="cassiano_sb_opt_site_t">Ver o site</h3>
+                           <p class="csb-opcao-txt" data-i18n="cassiano_sb_opt_site_d">O site no ar, como o cliente final vê: imóveis à venda, temporada e contato.</p>
+                           <div class="csb-acoes">
+                              <a class="csb-btn csb-btn-primario" href="https://www.cassianoimoveiss.com.br/" target="_blank" rel="noopener"><span data-i18n="cassiano_sb_opt_site_btn">Abrir o site ↗</span></a>
+                              <a class="csb-btn csb-btn-sec" href="#galeria" data-csb-galeria><span data-i18n="cassiano_sb_opt_site_gal">Ver as telas aqui</span></a>
+                           </div>
+                        </article>
+                        <article class="csb-opcao is-destaque">
+                           <span class="csb-opcao-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></span>
+                           <h3 class="csb-opcao-tit" data-i18n="cassiano_sb_title">Experimente ser o dono</h3>
+                           <p class="csb-opcao-txt" data-i18n="cassiano_sb_opt_dono_d">7 passos guiados, cerca de 3 minutos: entre no painel, cadastre um imóvel, publique e receba uma pré-reserva. Dados fictícios: nada afeta o site real.</p>
+                           <div class="csb-acoes">
+                              <button type="button" class="csb-btn csb-btn-primario" data-csb-comecar><span data-i18n="cassiano_sb_opt_dono_btn">Começar</span></button>
+                           </div>
+                        </article>
+                     </div>
 
+                     <div class="csb-dono" data-csb-dono hidden>
                      <div class="csb-tour">
                         <div class="csb-tour-top">
-                           <strong data-i18n="cassiano_sb_tour_title">Tour em 7 passos (opcional)</strong>
+                           <p class="csb-agora"><span class="csb-agora-n" data-csb-agora-n>Passo 1 de 7</span> <strong data-csb-agora>Entre no painel</strong></p>
                            <div class="csb-progresso"><div class="csb-barra" role="progressbar" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" aria-labelledby="csb-prog-txt"><span></span></div><span id="csb-prog-txt"><span data-csb-feitos>0</span>/7 <span data-i18n="cassiano_sb_done">concluídos</span></span></div>
+                           <button type="button" class="csb-mini sec" data-csb-sair data-i18n="cassiano_sb_exit">Sair da demonstração</button>
                         </div>
                         <ol class="csb-steps">
                            <li><button type="button" class="csb-step"><span class="csb-num" aria-hidden="true">1</span><span data-i18n="cassiano_sb_s1">Entre no painel</span></button></li>
@@ -1011,6 +1027,7 @@
                      <p class="csb-nota" data-csb-status role="status" aria-live="polite"></p>
                      <p class="csb-nota" data-i18n="cassiano_sb_note">O painel e a planilha são os do projeto, com os textos em português. A API foi trocada por uma simulação no navegador: não há login real, banco de dados nem envio de fotos.</p>
                      <p class="csb-nota csb-nota-cel" data-i18n="cassiano_sb_note_mobile">No celular, o painel aparece como no telefone do dono. Role dentro da moldura para ver tudo.</p>
+                     </div>
                   </div>
                </div>
             </section>
