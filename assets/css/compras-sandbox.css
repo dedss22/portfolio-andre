@@ -2374,3 +2374,13 @@
     align-items: flex-start;
   }
 }
+
+/* Mobile first */
+/* 16 px evita o zoom automático do iOS nos campos do modo livre (antes 13,4 px). */
+@media (pointer: coarse) {
+  .sb-input, .sb-select, .sb-textarea { font-size: 16px; }
+}
+/* Telas baixas (320x568): a faixa narrativa ocupava metade da tela; fica só o título da cena. */
+@media (max-width: 360px) and (max-height: 640px) {
+  .sb-narrative-strip .sb-ns-desc { display: none; }
+}

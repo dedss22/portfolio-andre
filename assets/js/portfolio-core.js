@@ -1767,6 +1767,29 @@
     return 'polygon(' + upper.concat(lower).join(', ') + ')';
   }
 
+  /* Celular: o botão flutuante some quando ficaria em cima de um controle importante
+     (enviar do formulário, campo do chat, moldura do sandbox) ou com o teclado aberto. */
+  const WA_COVER_TARGETS = '.btn-contact-send, .iamigo-composer, .csb-palco';
+  function updateWhatsAppCover() {
+    if (!waButtonEl) return;
+    let hide = false;
+    if (window.matchMedia && window.matchMedia('(max-width: 767px)').matches) {
+      const b = waButtonEl.getBoundingClientRect();
+      document.querySelectorAll(WA_COVER_TARGETS).forEach(function (el) {
+        const r = el.getBoundingClientRect();
+        if (r.height > 0 && r.bottom > b.top - 8 && r.top < b.bottom + 8) hide = true;
+      });
+      const ae = document.activeElement;
+      if (ae && ae.matches && ae.matches('input, textarea, select')) hide = true;
+    }
+    waButtonEl.classList.toggle('is-cover-hidden', hide);
+  }
+  window.addEventListener('scroll', updateWhatsAppCover, { passive: true, capture: true });
+  window.addEventListener('resize', updateWhatsAppCover);
+  document.addEventListener('focusin', updateWhatsAppCover);
+  document.addEventListener('focusout', function () { setTimeout(updateWhatsAppCover, 50); });
+  setInterval(updateWhatsAppCover, 800);
+
   function updateWhatsAppAdaptiveState() {
     if (!waButtonEl || !waLayersEl || !waWhiteLayerEl) return;
 

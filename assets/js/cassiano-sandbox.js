@@ -221,7 +221,8 @@
       var io = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { iniciar(); io.disconnect(); } }, { rootMargin: '400px 0px' });
       io.observe(palco);
     } else iniciar();
-    setTimeout(iniciar, 6000);   // Locomotive pode atrasar o observer; garante o carregamento
+    // Locomotive (smooth, só no desktop) pode atrasar o observer; no celular o observer basta e nada é baixado sem rolar até a moldura.
+    if (document.documentElement.classList.contains('has-scroll-smooth')) setTimeout(iniciar, 6000);
   }
 
   // ---------------------------------------------------------------- galeria + lightbox
@@ -252,6 +253,10 @@
     bA.addEventListener('click', function () { mostrar(idx - 1); });
     bP.addEventListener('click', function () { mostrar(idx + 1); });
     lb.addEventListener('click', function (e) { if (e.target === lb) fechar(); });
+    // celular: deslizar para o lado troca a imagem
+    var x0 = null;
+    lb.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    lb.addEventListener('touchend', function (e) { if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) mostrar(idx + (dx < 0 ? 1 : -1)); }, { passive: true });
     lb.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.preventDefault(); fechar(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); mostrar(idx - 1); }
