@@ -235,11 +235,15 @@
 
   // ---------------------------------------------------------------- agenda: abrir no período da pré-reserva
   var agendaAjustada = false;
+  // se a pessoa já mexeu no período (ou clicou numa faixa), o guia não mexe mais: evita redesenhar a agenda no meio do clique
+  document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('[data-atalho], .ag-faixa, input[type=date]')) agendaAjustada = true; }, true);
+  var inicioPagina = Date.now();
   function ultimaPreReserva() {
     try { var l = (S.carregar().reservas || []).filter(function (r) { return r.estado === 'pre_reserva' && r.origem === 'site'; }); return l.length ? l[l.length - 1] : null; } catch (e) { return null; }
   }
   function ajustarAgenda() {
     if (agendaAjustada || !/admin\/calendario\.html$/.test(caminho)) return;
+    if (Date.now() - inicioPagina > 4000) { agendaAjustada = true; return; }   // só logo ao abrir a agenda
     var r = ultimaPreReserva(), mes = q('[data-atalho="mes"]');
     if (!r || !mes) return;
     agendaAjustada = true;

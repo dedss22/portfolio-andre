@@ -198,14 +198,14 @@
       var agora = Date.now(); if (!forcar && agora - ultimoFoco < 700) return; ultimoFoco = agora;
       var r = browser.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight;
       var cabe = r.height <= vh - 16, dentro = r.top >= -4 && r.bottom <= vh + 4;
-      if (!dentro || forcar) {
+      if (!dentro) {
         var off = cabe ? -Math.round((vh - r.height) / 2) : -12;
         try {
           if (document.documentElement.classList.contains('has-scroll-smooth') && typeof scroll !== 'undefined' && scroll && typeof scroll.scrollTo === 'function') scroll.scrollTo(browser, { offset: off, duration: reduzido ? 0 : 700 });
           else window.scrollTo({ top: Math.max(0, window.scrollY + r.top + off), behavior: reduzido ? 'auto' : 'smooth' });
         } catch (e) { browser.scrollIntoView(); }
       }
-      browser.classList.add('csb-foco'); setTimeout(function () { browser.classList.remove('csb-foco'); }, 1300);
+      if (!dentro || forcar) browser.classList.add('csb-foco'); setTimeout(function () { browser.classList.remove('csb-foco'); }, 1300);
     }
     Array.prototype.forEach.call(document.querySelectorAll('[data-csb-comecar], [data-csb-ir]'), function (b) { b.addEventListener('click', entrarDono); });
     var bSair = raiz.querySelector('[data-csb-sair]'); if (bSair) bSair.addEventListener('click', sairDono);
@@ -224,7 +224,7 @@
       else if (e.data.tipo === 'cassiano-sandbox:abrir' && ABAS[e.data.aba]) {
         abrir(e.data.aba, e.data.pagina ? (e.data.aba === 'painel' ? 'admin/' : '') + e.data.pagina : null);
         if (tourAtivo) { for (var i = 0; i < PASSOS.length; i++) if (PASSOS[i].aba === e.data.aba && !lerProgresso()[PASSOS[i].id]) { passoAtual = i; break; } desenharProgresso(); mostrarGuia(false); }
-        focarPalco(true);
+        focarPalco(false);   // só rola se a moldura não estiver inteira na tela
       } else if (e.data.tipo === 'cassiano-sandbox:restaurado') { desenharProgresso(); recarregarOutros(); }
     });
     window.addEventListener('storage', function (e) { if (e.key === CHAVE || e.key === null) desenharProgresso(); });
