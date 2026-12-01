@@ -397,6 +397,13 @@
       gap: 0.5rem;
     }
   }
+  /* Lista no celular/tablet: o template esconde .small-work-grid até 1024 px, mas os botões
+     lista/grade continuam visíveis; a lista usa então o layout compacto .tiny-work-grid. */
+  @media screen and (max-width: 1024px) {
+    .small-work-grid.tiny-work-grid { display: block; }
+    .small-work-grid.tiny-work-grid .work-items li:not(.stripe).visible { max-height: 24em; }
+    .small-work-grid.tiny-work-grid .work-items li a .row { flex-wrap: wrap; }
+  }
   @media screen and (max-width: 640px) {
     .work-filters .filter-row {
       flex-wrap: wrap !important;
@@ -685,7 +692,7 @@
    </div>
 </section>
 <section class="section-wrap section-wrap-work once-in" data-scroll-section>
-   <section class="section work-grid small-work-grid grid-fade grid-rows-part visible">
+   <section class="section work-grid small-work-grid tiny-work-grid grid-fade grid-rows-part visible">
       <div class="container">
          <div class="grid-sub-title">
             <div class="flex-col">
