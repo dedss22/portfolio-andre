@@ -47,6 +47,14 @@
       pt: 'I.Amigo — Sua I.A Amiga! | André Carvalho',
       en: 'I.Amigo — Your Friendly A.I! | André Carvalho'
     },
+    pedidos: {
+      pt: 'Pedido Certo — pedidos do WhatsApp organizados | André Carvalho',
+      en: 'Pedido Certo — WhatsApp orders, organized | André Carvalho'
+    },
+    relatorio: {
+      pt: 'Relatório no Automático — da planilha ao relatório | André Carvalho',
+      en: 'Auto Report — from spreadsheet to report | André Carvalho'
+    },
     ichess: {
       pt: 'i.chess — Xadrez gratuito com a I.Amigo | André Carvalho',
       en: 'i.chess — Free Chess with I.Amigo | André Carvalho'
@@ -220,6 +228,14 @@
       cassiano_sb_solo5: 'Vê todas as casas na agenda geral e acha os períodos livres',
       cassiano_sb_solo6: 'Baixa a planilha da agenda no mesmo modelo que já usava',
       cassiano_sb_stack_title: 'Stack',
+      pedidos_title: 'Pedido Certo — pedidos do WhatsApp organizados',
+      pedidos_location: 'Projeto autoral • dados fictícios',
+      pedidos_services: 'Automação & Painel Web',
+      relatorio_title: 'Relatório no Automático — da planilha ao relatório',
+      relatorio_location: 'Projeto autoral • dados fictícios',
+      relatorio_services: 'Automação de Relatórios',
+      nav_pedidos: 'Pedido Certo',
+      nav_relatorio: 'Relatório no Automático',
       compras_title: 'Sistema de Gestão de Compras — Paralelo 17',
       compras_location: 'Brasil (Sul da Bahia • Paralelo 17)',
       compras_services: 'Desenho de Fluxo & Full-Stack',
@@ -518,6 +534,14 @@
       cassiano_sb_solo5: 'Sees every house in the combined calendar and finds free periods',
       cassiano_sb_solo6: 'Downloads the agenda spreadsheet in the same format he already used',
       cassiano_sb_stack_title: 'Stack',
+      pedidos_title: 'Pedido Certo — WhatsApp orders, organized',
+      pedidos_location: 'Personal project • mock data',
+      pedidos_services: 'Automation & Web Dashboard',
+      relatorio_title: 'Auto Report — from spreadsheet to report',
+      relatorio_location: 'Personal project • mock data',
+      relatorio_services: 'Report Automation',
+      nav_pedidos: 'Pedido Certo',
+      nav_relatorio: 'Auto Report',
       compras_title: 'Purchasing Management System — Paralelo 17',
       compras_location: 'Brazil (Southern Bahia • Paralelo 17)',
       compras_services: 'Workflow Design & Full-Stack',
@@ -681,6 +705,8 @@
     const path = (window.location.pathname || '').toLowerCase();
     if (path.includes('cassiano-imoveis')) return 'cassiano';
     if (path.includes('gestao-de-compras')) return 'compras';
+    if (path.includes('pedidos-whatsapp')) return 'pedidos';
+    if (path.includes('relatorio-automatico')) return 'relatorio';
     if (path.includes('i-amigo')) return 'iamigo';
     if (path.includes('i-chess')) return 'ichess';
     if (path.includes('work')) return 'work';
@@ -902,6 +928,8 @@
     let targetPage = null;
     if (lower.includes('cassiano-imoveis.html')) targetPage = 'cassiano';
     else if (lower.includes('gestao-de-compras.html')) targetPage = 'compras';
+    else if (lower.includes('pedidos-whatsapp.html')) targetPage = 'pedidos';
+    else if (lower.includes('relatorio-automatico.html')) targetPage = 'relatorio';
     else if (lower.includes('i-amigo.html')) targetPage = 'iamigo';
     else if (lower.includes('i-chess.html')) targetPage = 'ichess';
     else if (lower.includes('work.html')) targetPage = 'work';
