@@ -55,7 +55,7 @@
       l.push({ id: 'login', etapa: 'entrou', el: q('button[type=submit]'), texto: 'Clique aqui para entrar como o <strong>Cassiano</strong>. Não tem senha: é uma demonstração.' });
     } else if (/admin\/imoveis\.html$/.test(caminho)) {
       if (!p.criou) {
-        if (emNovo()) l.push({ id: 'form-publicar', etapa: 'criou', el: porTexto('button.primario', /^\s*Publicar\s*$/), texto: 'Já deixamos um <strong>exemplo preenchido</strong>: os campos com <strong>obrigatório</strong> são os únicos necessários. Mude o que quiser e clique em <strong>Publicar</strong>.' });
+        if (emNovo()) l.push({ id: 'form-publicar', etapa: 'criou', el: porTexto('button.primario', /^\s*Publicar\s*$/), lado: 'direita', texto: 'Já deixamos um <strong>exemplo preenchido</strong>: os campos com <strong>obrigatório</strong> são os únicos necessários. Mude o que quiser e clique em <strong>Publicar</strong>.' });
         else if (!emFormulario()) l.push({ id: 'criar', etapa: 'criou', el: q('a[href="#/novo/venda"]'), texto: 'Comece por aqui: crie o seu primeiro imóvel. O formulário já vem com um exemplo.' });
       } else if (!p.publicou) {
         if (emFormulario()) l.push({ id: 'voltar-lista', etapa: 'publicou', el: q('a.botao[href="#/"]') || porTexto('a.botao', /Voltar/), texto: 'Imóvel salvo! Agora volte para a lista para enviá-lo ao site.' });
@@ -100,7 +100,7 @@
   // ---------------------------------------------------------------- balão
   var balao = null, alvo = null, atual = null;
   function limparAlvo() { if (alvo) alvo.classList.remove('gui-alvo', 'gui-alvo-rel'); alvo = null; }
-  function fechar() { limparAlvo(); if (balao) balao.hidden = true; atual = null; }
+  function fechar() { limparAlvo(); if (balao) balao.hidden = true; atual = null; ajustarMeGuie(); }
   function montarBalao() {
     balao = document.createElement('div');
     balao.className = 'gui-balao'; balao.setAttribute('role', 'status'); balao.setAttribute('aria-live', 'polite'); balao.hidden = true;
@@ -120,11 +120,13 @@
       ac.appendChild(botao('Pular guia', '', function () { ss(K_OFF, '1'); fechar(); }));
       balao.appendChild(et); balao.appendChild(tx); balao.appendChild(ac);
       if (it.el && visivel(it.el)) rolarDentro(it.el);
+      // a tela pode terminar de montar depois (listas, celular): confere de novo
+      setTimeout(function () { if (atual === it && it.el && visivel(it.el)) { rolarDentro(it.el); posicionar(); } }, 450);
       if (EMB) { try { window.parent.postMessage({ tipo: 'cassiano-sandbox:foco' }, location.origin); } catch (e) { /* sem moldura */ } }
     }
     if (alvo !== it.el) { limparAlvo(); if (it.el) { alvo = it.el; alvo.classList.add('gui-alvo'); if (getComputedStyle(alvo).position === 'static') alvo.classList.add('gui-alvo-rel'); } }
     balao.hidden = false;
-    posicionar();
+    posicionar(); ajustarMeGuie();
   }
   /** Rola só esta página (o iframe), nunca a página do portfólio por fora: scrollIntoView rolaria as duas. */
   function rolarDentro(el) {
@@ -137,16 +139,30 @@
         break;
       }
     }
+    // barra presa no rodapé (Salvar/Publicar): já está sempre à vista, não rola o formulário
+    for (var f = el; f && f !== document.body; f = f.parentElement) { var ps = getComputedStyle(f).position; if (ps === 'sticky' || ps === 'fixed') return; }
     var r = el.getBoundingClientRect(), vh = window.innerHeight;
     if (r.top >= 70 && r.bottom <= vh - 70) return;
     var y = window.scrollY + r.top - vh / 2 + r.height / 2;
     try { window.scrollTo({ top: Math.max(0, y), behavior: REDUZIR ? 'auto' : 'smooth' }); } catch (e) { window.scrollTo(0, Math.max(0, y)); }
   }
   function botao(rotulo, cls, fn) { var b = document.createElement('button'); b.type = 'button'; b.className = 'gui-btn' + (cls ? ' ' + cls : ''); b.textContent = rotulo; b.addEventListener('click', fn); return b; }
+  /* "Me guie" some enquanto um balão de passo está aberto (o balão já guia; no celular ele cobriria os botões). */
+  function ajustarMeGuie() {
+    var b = document.querySelector('.gui-me-guie'); if (!b) return;
+    b.classList.toggle('is-oculto', !!(balao && !balao.hidden && atual));
+  }
   function posicionar() {
     if (!balao || balao.hidden || !atual) return;
     if (!atual.el || !visivel(atual.el)) { balao.setAttribute('data-lado', 'centro'); balao.style.left = ''; balao.style.top = ''; return; }
     var r = atual.el.getBoundingClientRect(), b = balao.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = window.innerHeight, m = 12;
+    if (atual.lado === 'direita' && r.right + b.width + 28 < vw) {
+      var t = Math.max(m, Math.min(vh - b.height - m, r.top + r.height / 2 - b.height / 2));
+      balao.setAttribute('data-lado', 'direita');
+      balao.style.left = (r.right + 16) + 'px'; balao.style.top = t + 'px';
+      balao.style.setProperty('--gui-seta-y', Math.max(12, Math.min(b.height - 26, r.top + r.height / 2 - t - 7)) + 'px');
+      return;
+    }
     var lado = (r.bottom + b.height + 16 < vh || r.top < b.height + 16) ? 'baixo' : 'cima';
     var top = lado === 'baixo' ? r.bottom + 12 : r.top - b.height - 12;
     var left = Math.max(m, Math.min(vw - b.width - m, r.left + r.width / 2 - b.width / 2));
@@ -303,7 +319,7 @@
     avaliar();
     setInterval(avaliar, 500);
     window.addEventListener('hashchange', function () { fechar(); setTimeout(avaliar, 60); });
-    window.addEventListener('scroll', posicionar, true);
+    window.addEventListener('scroll', function () { posicionar(); ajustarMeGuie(); }, true);
     window.addEventListener('resize', posicionar);
     document.addEventListener('click', function (e) { if (atual && atual.el && atual.el.contains(e.target)) { marcarVisto(atual.id); fechar(); setTimeout(avaliar, 300); } }, true);
   }

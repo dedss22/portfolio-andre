@@ -1975,8 +1975,8 @@
 
 /* Palco: altura fixa que cabe na tela (svh); rola por dentro */
 .sb-stage {
-  height: clamp(340px, calc(100vh - var(--sb-fixo, 140px)), 720px);
-  height: clamp(340px, calc(100svh - var(--sb-fixo, 140px)), 720px);
+  height: clamp(340px, calc(100vh - var(--sb-fixo, 140px)), 680px);
+  height: clamp(340px, calc(100svh - var(--sb-fixo, 140px)), 680px);
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
