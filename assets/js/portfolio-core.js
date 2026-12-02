@@ -87,7 +87,7 @@
       version_edition: '2026 © Edição',
       located_l1: 'Localizado',
       located_l2: 'no Brasil',
-      footer_location: 'Porto Seguro, BA • Brasil',
+      footer_location: 'Brasil • 100% remoto',
 
       // Index
       hero_role_1: 'Desenvolvedor Web',
@@ -104,8 +104,8 @@
       view_all_projects: 'Ver todos os projetos',
 
       // Work
-      work_hero_1: 'Criando plataformas web',
-      work_hero_2: 'de alta performance & automações',
+      work_hero_1: 'Sites, sistemas',
+      work_hero_2: '& automações sob medida',
       filter_all: 'Todos',
       filter_sites: 'Sites & Plataformas',
       filter_systems: 'Sistemas & Automações',
@@ -385,7 +385,7 @@
       version_edition: '2026 © Edition',
       located_l1: 'Located',
       located_l2: 'in Brazil',
-      footer_location: 'Porto Seguro, BA • Brazil',
+      footer_location: 'Brazil • 100% remote',
 
       // Index
       hero_role_1: 'Web Developer',
@@ -402,8 +402,8 @@
       view_all_projects: 'View all work',
 
       // Work
-      work_hero_1: 'Crafting high-performance',
-      work_hero_2: 'web platforms & automations',
+      work_hero_1: 'Websites, systems',
+      work_hero_2: '& custom automations',
       filter_all: 'All',
       filter_sites: 'Websites & Platforms',
       filter_systems: 'Systems & Automation',
