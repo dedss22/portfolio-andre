@@ -1574,6 +1574,24 @@ main.touch .main-wrap {
    }
 }
 
+/* Capas-cartão de marca (identidade de cada projeto): 3 por linha, 4:3, títulos menores */
+.work-tiles ul li.visible { width: 33.3333%; }
+.work-tiles ul li a .tile-image { border-radius: .6em; }
+.work-tiles ul li .single-tile-wrap { padding-bottom: calc(var(--section-padding) * .55); }
+.work-tiles ul li a .tile-image::before { padding-top: 75%; }
+.work-tiles ul li a h4 { font-size: clamp(1.3em, 1.75vw, 1.9em); line-height: 1.1; }
+.work-tiles ul li a h4 span { padding: .05em 0; }
+
+@media screen and (max-width: 1024px) {
+   .work-tiles ul li.visible { width: 50%; }
+   .work-tiles ul li a h4 { font-size: clamp(1.25em, 2.6vw, 1.75em); }
+}
+
+@media screen and (max-width: 620px) {
+   .work-tiles ul li.visible { width: 100%; }
+   .work-tiles ul li a h4 { font-size: 1.45em; }
+}
+
 /* ------------------------- Work Tiles - Home -------------------------------------------------- */
 
 .work-tiles-home {

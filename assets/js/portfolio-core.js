@@ -2245,28 +2245,13 @@
     chatSvg.setAttribute('focusable', 'false');
     chatSvg.setAttribute('class', 'floating-iamigo-svg floating-iamigo-svg-chat');
 
-    const bubble = document.createElementNS(svgNS, 'path');
-    bubble.setAttribute(
-      'd',
-      'M16 4.75C9.79 4.75 4.75 9.28 4.75 14.88c0 2.52 1.01 4.82 2.68 6.6' +
-      '-.23 1.62-.93 3.05-1.82 4.08-.21.24-.02.61.3.57 1.93-.24 3.83-.9 5.3-1.87' +
-      ' 1.5.5 3.12.77 4.79.77 6.21 0 11.25-4.53 11.25-10.15S22.21 4.75 16 4.75Z'
-    );
-    bubble.setAttribute('fill', 'none');
-    bubble.setAttribute('stroke', 'currentColor');
-    bubble.setAttribute('stroke-width', '2.2');
-    bubble.setAttribute('stroke-linecap', 'round');
-    bubble.setAttribute('stroke-linejoin', 'round');
-
-    const orb = document.createElementNS(svgNS, 'circle');
-    orb.setAttribute('cx', '14.6');
-    orb.setAttribute('cy', '15.0');
-    orb.setAttribute('r', '3.1');
-    orb.setAttribute('fill', 'var(--iamigo-accent)');
-
-    const spark = document.createElementNS(svgNS, 'path');
-    spark.setAttribute('d', 'M20.6 8.9 L21.25 10.65 L23.0 11.3 L21.25 11.95 L20.6 13.7 L19.95 11.95 L18.2 11.3 L19.95 10.65 Z');
-    spark.setAttribute('fill', 'var(--iamigo-accent)');
+    // Símbolo da marca I.Amigo (balão com rostinho) — assets/brand/iamigo/mark.svg
+    const mark = document.createElementNS(svgNS, 'image');
+    mark.setAttribute('href', resolveAssetsBase() + 'brand/iamigo/mark.svg');
+    mark.setAttribute('x', '0');
+    mark.setAttribute('y', '1');
+    mark.setAttribute('width', '30');
+    mark.setAttribute('height', '30');
 
     const onlineHalo = document.createElementNS(svgNS, 'circle');
     onlineHalo.setAttribute('cx', '25.2');
@@ -2280,9 +2265,7 @@
     onlineDot.setAttribute('r', '2.2');
     onlineDot.setAttribute('fill', '#34D399');
 
-    chatSvg.appendChild(bubble);
-    chatSvg.appendChild(orb);
-    chatSvg.appendChild(spark);
+    chatSvg.appendChild(mark);
     chatSvg.appendChild(onlineHalo);
     chatSvg.appendChild(onlineDot);
 

@@ -653,3 +653,15 @@
     transition: opacity 0.15s ease !important;
   }
 }
+
+/* Identidade I.Amigo: o símbolo da marca (balão com rostinho) no cabeçalho e no avatar das mensagens */
+.iamigo-widget-orb,
+.iamigo-widget-root .iamigo-msg-avatar {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: url('../brand/iamigo/mark.svg') center / contain no-repeat;
+}
+.iamigo-widget-orb-core,
+.iamigo-widget-orb-ring,
+.iamigo-widget-root .iamigo-msg-avatar::after { display: none; }
