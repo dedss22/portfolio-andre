@@ -173,10 +173,29 @@
     guiaFim.addEventListener('click', function () { tourAtivo = false; desenharProgresso(); mostrarGuia(); });
     // ---- escolha: ver o site ou ser o dono
     var escolha = raiz.querySelector('[data-csb-escolha]'), dono = raiz.querySelector('[data-csb-dono]'), browser = raiz.querySelector('.csb-browser');
+    var abasEl = raiz.querySelector('.csb-tabs');
+    function estreito() { return (window.innerWidth || 1280) < 768; }
+    /* No celular o botão do menu do site fica fixo no topo: a moldura (com as abas) começa abaixo dele. */
+    function reservaTopo() {
+      var h = document.querySelector('.btn-hamburger'); if (!h || getComputedStyle(h).display === 'none') return 0;
+      var r = h.getBoundingClientRect();
+      return Math.max(72, r.top < 120 && r.bottom > 0 ? Math.round(r.bottom + 6) : 0);
+    }
+    /* Altura do painel = tela − barra da moldura (− abas e botão do menu no celular): a moldura inteira sempre cabe. */
+    function medirPalco() {
+      var bar = raiz.querySelector('.csb-bar'); if (!bar || !browser) return;
+      var fixo = bar.offsetHeight + 2;
+      if (estreito() && abasEl) fixo += Math.max(0, browser.getBoundingClientRect().top - abasEl.getBoundingClientRect().top) + reservaTopo() + 12;
+      else fixo += 32;
+      raiz.style.setProperty('--csb-fixo', Math.round(fixo) + 'px');
+    }
+    window.addEventListener('resize', function () { if (dono && !dono.hidden) medirPalco(); });
     function entrarDono() {
       raiz.setAttribute('data-modo', 'dono');
       if (escolha) escolha.hidden = true;
       if (dono) dono.hidden = false;
+      document.documentElement.classList.add('csb-modo-dono');
+      medirPalco();
       atualizarLoco();
       tourAtivo = true;
       var p = lerProgresso(), primeiro = 0;
@@ -188,6 +207,7 @@
       raiz.setAttribute('data-modo', 'escolha');
       if (dono) dono.hidden = true;
       if (escolha) escolha.hidden = false;
+      document.documentElement.classList.remove('csb-modo-dono');
       tourAtivo = false; atualizarLoco(); rolarAte(raiz);
     }
     /* A página acompanha o balão: traz a moldura inteira para a tela (centralizada quando cabe)
@@ -196,12 +216,16 @@
     function focarPalco(forcar) {
       if (!browser || (dono && dono.hidden)) return;
       var agora = Date.now(); if (!forcar && agora - ultimoFoco < 700) return; ultimoFoco = agora;
-      var r = browser.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight;
-      var cabe = r.height <= vh - 16, dentro = r.top >= -4 && r.bottom <= vh + 4;
+      medirPalco();
+      // no celular as abas entram junto (e ficam abaixo do botão do menu do site)
+      var topoEl = (estreito() && abasEl) ? abasEl : browser, res = estreito() ? reservaTopo() : 0;
+      var rt = topoEl.getBoundingClientRect(), rb = browser.getBoundingClientRect(), vh = window.innerHeight || document.documentElement.clientHeight;
+      var r = { top: rt.top, bottom: rb.bottom, height: rb.bottom - rt.top }, util = vh - res;
+      var cabe = r.height <= util - 16, dentro = r.top >= res - 4 && r.bottom <= vh + 4;
       if (!dentro) {
-        var off = cabe ? -Math.round((vh - r.height) / 2) : -12;
+        var off = cabe ? -Math.round(res + (util - r.height) / 2) : -(res + 12);
         try {
-          if (document.documentElement.classList.contains('has-scroll-smooth') && typeof scroll !== 'undefined' && scroll && typeof scroll.scrollTo === 'function') scroll.scrollTo(browser, { offset: off, duration: reduzido ? 0 : 700 });
+          if (document.documentElement.classList.contains('has-scroll-smooth') && typeof scroll !== 'undefined' && scroll && typeof scroll.scrollTo === 'function') scroll.scrollTo(topoEl, { offset: off, duration: reduzido ? 0 : 700 });
           else window.scrollTo({ top: Math.max(0, window.scrollY + r.top + off), behavior: reduzido ? 'auto' : 'smooth' });
         } catch (e) { browser.scrollIntoView(); }
       }

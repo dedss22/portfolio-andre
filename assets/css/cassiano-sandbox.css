@@ -179,3 +179,12 @@
 .csb-browser { transition: box-shadow .4s ease, border-color .4s ease; }
 .csb-browser.csb-foco { border-color: #F2C94C; box-shadow: 0 0 0 3px rgba(242, 201, 76, 0.45), 0 28px 75px rgba(0, 0, 0, 0.5); }
 @media (prefers-reduced-motion: reduce) { .csb-browser { transition: none; } }
+
+/* ------------------------------------------------------------------ Tamanho: a moldura inteira cabe na tela
+   --csb-fixo = barra da moldura + folga (no celular, também as abas e o botão do menu do site); medido no JS. */
+.csb-palco { height: clamp(360px, calc(100vh - var(--csb-fixo, 96px)), 680px); height: clamp(360px, calc(100svh - var(--csb-fixo, 96px)), 680px); }
+@media (max-width: 560px) {
+  .csb-palco { height: clamp(380px, calc(100vh - var(--csb-fixo, 240px)), 620px); height: clamp(380px, calc(100svh - var(--csb-fixo, 240px)), 620px); }
+}
+/* No modo dono, o convite da I.Amigo não encosta na moldura (o botão redondo continua). */
+html.csb-modo-dono .iamigo-callout.is-visible { opacity: 0; transform: scale(0.84); pointer-events: none; }

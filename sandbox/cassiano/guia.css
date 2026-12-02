@@ -8,6 +8,7 @@
 .gui-balao::before { content: ""; position: absolute; width: 14px; height: 14px; background: #162038; transform: rotate(45deg); left: var(--gui-seta-x, 24px); }
 .gui-balao[data-lado="baixo"]::before { top: -7px; }
 .gui-balao[data-lado="cima"]::before { bottom: -7px; }
+.gui-balao[data-lado="direita"]::before { left: -7px; top: var(--gui-seta-y, 20px); }
 .gui-balao[data-lado="centro"]::before { display: none; }
 .gui-balao[data-lado="centro"] { left: 50% !important; top: auto !important; bottom: 72px; transform: translateX(-50%); }
 .gui-etapa { display: block; margin: 0 0 4px; color: #F2C94C; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
@@ -40,3 +41,4 @@
   .gui-alvo { animation: none; }
   .gui-festa { animation: none; }
 }
+.gui-me-guie.is-oculto { visibility: hidden; }

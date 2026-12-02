@@ -27,3 +27,15 @@
 .sbx-build-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
 @keyframes sbxGira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .sbx-etapas li.rodando::before { animation: none; border-right-color: #162038; } }
+
+/* Demonstração: a descrição começa menor (o caminho até Publicar fica curto; dá para aumentar arrastando). */
+#c-descricao { height: 120px; }
+/* Celular: o topo do painel numa faixa curta (marca + Sair, e o menu rolando de lado) para sobrar espaço. */
+@media (max-width: 560px) {
+  .topo { gap: 2px 8px; padding: 6px 10px; }
+  .topo .marca { flex: 1 1 auto; }
+  .topo .quem, .topo .papel { display: none; }
+  .topo nav { order: 3; flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .topo nav a { padding: 6px 10px; min-height: 40px; white-space: nowrap; font-size: 15px; }
+  .topo .sair { min-height: 40px; padding: 6px 12px; }
+}
