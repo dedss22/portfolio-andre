@@ -3,7 +3,7 @@
 main {
    box-sizing: border-box;
    overflow: hidden;
-   width: 100vw;
+   width: 100%;
    position: fixed;
    height: 100%;
    background: var(--color-white);
@@ -23,7 +23,7 @@ main {
 
 .main-wrap {
    box-sizing: border-box;
-   width: 100vw;
+   width: 100%;
    will-change: transform;
    position: fixed;
 }
@@ -3633,3 +3633,68 @@ main.touch .case-intro-image .btn-wrap {
    agora alinha com os links e ganha respiro, no mesmo estilo de pílula. */
 .fixed-nav .lang-switcher-wrap { margin-left: 12px; margin-top: 1.4em; }
 .fixed-nav .lang-btn { font-size: 13px; padding: 6px 12px; }
+
+/* Correções de auditoria desktop/mobile (541px–720px header, drawer 360x640 e alvos de toque) */
+@media screen and (max-width: 720px) {
+   .nav-bar {
+      padding: calc(var(--gap-padding) * .85) calc(var(--gap-padding) * .5) calc(var(--gap-padding) * .85) calc(var(--gap-padding) * .33);
+   }
+   .nav-bar .links-wrap {
+      display: flex !important;
+      align-items: center !important;
+      gap: 14px !important;
+   }
+   .nav-bar .links-wrap li {
+      display: none;
+   }
+   .nav-bar .links-wrap li.lang-item {
+      display: inline-flex !important;
+      margin-right: 4px !important;
+   }
+   .nav-bar .links-wrap li.lang-item .lang-switcher-wrap {
+      margin-left: 0 !important;
+   }
+   .nav-bar .links-wrap li.btn-menu,
+   .nav-bar .links-wrap li:last-child {
+      display: block !important;
+      margin-left: 4px !important;
+   }
+}
+
+@media screen and (max-height: 760px) {
+   .fixed-nav-inner {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding-top: calc(var(--vh, 1vh) * 10);
+      padding-bottom: 24px;
+   }
+   .fixed-nav .nav-row h5 {
+      margin-bottom: 1.2em;
+   }
+   .fixed-nav .nav-row ul {
+      padding-top: 1.5vh;
+      padding-bottom: 1.5vh;
+   }
+   .fixed-nav .nav-row .btn-text-inner {
+      font-size: clamp(2.15em, 7.6vw, 2.95em);
+      line-height: 1.24;
+   }
+   .fixed-nav .lang-switcher-wrap {
+      margin-top: 0.75em;
+   }
+   .fixed-nav .social-row .stripe {
+      margin-bottom: 14px;
+   }
+}
+
+@media screen and (max-width: 540px) {
+   .fixed-nav .socials a {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+   }
+   .fixed-nav .lang-btn {
+      padding: 8px 13px;
+   }
+}

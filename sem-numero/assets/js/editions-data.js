@@ -20,7 +20,10 @@ window.SN_EDITIONS = [
       pt: 'Investigação visual e levemente absurda sobre placas de rodovia marcadas com "S/N", elevadores que pulam o 13º andar, discos promocionais não numerados e a liberdade silenciosa de existir fora do cadastro oficial.',
       en: 'A visual, gently absurd investigation into highway signs marked "S/N", elevators that skip the 13th floor, unnumbered promo records, and the quiet freedom of existing off the official register.'
     },
-    formats: ['Reel 9:16', 'Ilustrativo 4:5', 'Artigo 4:5'],
+    formats: {
+      pt: ['Reel 9:16', 'Ilustrativo 4:5', 'Artigo 4:5'],
+      en: ['Reel 9:16', 'Illustrated 4:5', 'Essay 4:5']
+    },
     terracottaDetail: {
       pt: 'Âncora Terracota: botão de elevador S/N & placa de estrada',
       en: 'Terracotta Anchor: S/N elevator button & roadside milestone'
@@ -48,7 +51,10 @@ window.SN_EDITIONS = [
       pt: 'Estrutura pronta no pipeline Google Flow (Veo) + CapCut 35mm + Carimbo S/N. Cada nova edição estreia com 1 Reel 9:16, 1 Carrossel Ilustrativo e 1 Carrossel Artigo.',
       en: 'Ready in the Google Flow (Veo) + CapCut 35mm + S/N Stamp pipeline. Every new issue premieres with 1 Reel 9:16, 1 Illustrated Carousel, and 1 Essay Carousel.'
     },
-    formats: ['Google Flow · Veo', 'Style Lock 07', 'Grid 3 Colunas'],
+    formats: {
+      pt: ['Google Flow · Veo', 'Style Lock 07', 'Grid 3 Colunas'],
+      en: ['Google Flow · Veo', 'Style Lock 07', '3-Column Grid']
+    },
     terracottaDetail: {
       pt: 'Acompanhamento em tempo real via @semnumero.ed',
       en: 'Follow releases at @semnumero.ed'

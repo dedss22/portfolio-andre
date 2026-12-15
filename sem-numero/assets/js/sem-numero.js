@@ -11,7 +11,8 @@
     pt: {
       page_title: 'S/N — Sem Número · Laboratório de Mídia com IA | André Carvalho',
       meta_desc: 'S/N (Sem Número): estúdio editorial e laboratório de mídia criada com Inteligência Artificial por André Carvalho. Direção visual própria 60-30-10.',
-      back_portfolio: '← andrecarvalhodev.com.br',
+      back_portfolio_full: '← andrecarvalhodev.com.br',
+      back_portfolio_short: '← Portfólio',
       nav_manifesto: 'Manifesto',
       nav_format: 'O Formato',
       nav_motion: 'Vinhetas',
@@ -41,16 +42,21 @@
       sec2_note: 'IA COMO CÂMERA • CURADORIA COMO VOZ',
       sec2_h2_pre: 'Temas livres. Estética',
       sec2_h2_italic: 'inegociável',
+      sec2_h2_post: '.',
       sec2_p1: 'A maioria dos projetos de mídia feita com IA sofre do mesmo sintoma: cada post parece ter vindo de um planeta diferente. O Sem Número nasce do princípio oposto — o assunto pode ir de um andar pulado no elevador até um objeto esquecido no fim de uma estrada, mas o universo tátil permanece rigorosamente o mesmo.',
       sec2_p2: 'Em vez de esconder o processo, cada edição trata a publicação como uma remessa de correio clandestino: papel algodão, carvão quente, grão analógico e um único ponto de terracota.',
       sec2_quote: '“Onde moram as ideias que recusam número de porta — mas nunca recusam direção de arte.”',
       sec2_cite: 'Manifesto 00 // @semnumero.ed',
+      pipe_1_n: '01 // BRIEF',
       pipe_1_t: 'Ideia Solta',
       pipe_1_d: 'Uma pergunta absurda ou detalhe do cotidiano vira brief e objeto recorrente da edição.',
+      pipe_2_n: '02 // LOCK',
       pipe_2_t: 'Roteiro & Style Lock',
       pipe_2_d: 'Prompts travados para luz prática, textura 35mm e um único detalhe físico em terracota.',
+      pipe_3_n: '03 // CÂMERA IA',
       pipe_3_t: 'Geração IA (Flow)',
       pipe_3_d: 'Clipes em 9:16 gerados no Google Flow (Veo) + lâminas visuais estruturadas para leitura rápida.',
+      pipe_4_n: '04 // CORTE',
       pipe_4_t: 'Corte & Carimbo S/N',
       pipe_4_d: 'Micro-carimbo na entrada, color grading de película e vinheta postal oficial no fechamento.',
 
@@ -61,18 +67,47 @@
       ed01_title: 'DOSSIÊ ENDEREÇO S/N: Onde moram as coisas que o CEP não alcança',
       ed01_desc: 'Uma investigação visual sobre placas de rodovia marcadas com “S/N”, elevadores que pulam o 13º andar, discos promocionais não numerados e a liberdade silenciosa de existir fora do cadastro.',
       ed01_pill: 'TEMA INAUGURAL',
-      tab_col1: '01 · Reel 9:16',
+      tab_col1: '01 · Reel',
       tab_col2: '02 · Ilustrativo',
       tab_col3: '03 · Artigo',
       col1_pill: 'COLUNA 01 // REEL',
       col1_title: 'Filme Curto com Micro-Carimbo',
       col1_desc: 'Cena 1 já entra em movimento no segundo 0.0 para não derrubar retenção: o micro-carimbo entra por cima (1.4s) e a vinheta postal fecha os últimos 2.4s.',
+      col1_cta: 'Ver player ↓',
       col2_pill: 'COLUNA 02 // ILUSTRATIVO',
       col2_title: 'Arte Protagonista + Selo',
       col2_desc: 'Alternância entre fotografia/arte Full-Bleed carimbada e moldura picotada de selo postal para fichas técnicas irônicas.',
+      col2_s1_top: 'MODO A • FULL-BLEED',
+      col2_s1_title: 'O marco de estrada que não aponta para lugar nenhum.',
+      col2_s1_desc: 'Arte gerada com Style Lock 35mm + detalhe terracota nativo na cena.',
+      col2_s1_foot: 'ED. 01 // CAPA',
+      col2_s2_top: 'MODO B • SELO PICOTADO',
+      col2_s2_kicker: 'FICHA TÉCNICA IRÔNICA',
+      col2_s2_title: 'Objeto: Botão S/N',
+      col2_s2_desc: 'Instalado entre o 12º e o 14º andar. Não consta na planta aprovada pela prefeitura, mas acende em âmbar terracota toda terça-feira.',
+      col2_s2_foot_l: 'CORREIO CLANDESTINO',
+      col2_s2_foot_r: 'PORTE: LIVRE',
+      col2_s3_top: 'FECHAMENTO // DEBATE',
+      col2_s3_q_pre: '“Qual lugar da sua cidade merecia uma placa ',
+      col2_s3_q_end: '?”',
+      col2_s3_foot: 'ARQUIVO CULT',
       col3_pill: 'COLUNA 03 // ARTIGO',
       col3_title: 'Micro-Ensaio em Papel & Carvão',
       col3_desc: 'Leitura limpa em Papel Algodão (#F2EDE4) com o característico Slide 04 em quebra dark (#141312) para a frase de virada.',
+      col3_s1_top: 'SLIDE 01 • CAPA PAPEL',
+      col3_s1_pill: 'ENSAIO 01',
+      col3_s1_title: 'A estranha paz de existir fora do cadastro oficial.',
+      col3_s1_desc: 'Por que tudo que tem número parece resolvido — e tudo que leva “S/N” ainda guarda história.',
+      col3_s1_foot: 'DESLIZE PARA LER →',
+      col3_s2_top: 'SLIDE 04 • QUEBRA DARK',
+      col3_s2_q_pre: '“Numerar é tentar domesticar o ',
+      col3_s2_q_hi: 'acaso',
+      col3_s2_q_post: ' antes mesmo de conhecê-lo.”',
+      col3_s3_top: 'SLIDE 07 • SÍNTESE',
+      col3_s3_t1: '01. Sem CEP fixo',
+      col3_s3_d1: 'Temas abertos sem virar conta genérica de curiosidades.',
+      col3_s3_t2: '02. Direção única',
+      col3_s3_d2: 'Mesmo papel, mesmo carvão, mesmo carimbo em cada remessa.',
       prev_btn: '← Ant.',
       next_btn: 'Próx. →',
 
@@ -90,12 +125,29 @@
       sec5_h2_pre: 'Paleta, tipografia e',
       sec5_h2_italic: 'assinaturas vetoriais',
       sec5_copy_hint: 'Clique em qualquer bloco de cor para copiar o HEX.',
+      swatch_copy: 'COPIAR',
+      swatch_structure: 'ESTRUTURA',
+      sw1_name: 'Papel Algodão',
+      sw1_desc: 'Base clara, leitura de artigos e molduras de selo.',
+      sw2_name: 'Carvão Quente',
+      sw2_desc: 'Base cinema, quebra dark e selo escuro.',
+      sw3_name: 'Grafite',
+      sw3_desc: 'Corpo de texto longo e planos secundários.',
+      sw4_name: 'Areia / Taupe',
+      sw4_desc: 'Fios 1px, picotes, grades e metadados.',
+      sw5_name: 'Terracota Editorial',
+      sw5_desc: 'Acento único: carimbos, barra / e destaques.',
       spec_label: 'ESPÉCIME TIPOGRÁFICO VIVO',
       spec_paper: 'Fundo Papel',
       spec_charcoal: 'Fundo Carvão',
       spec_sample_pre: 'O endereço é',
       spec_sample_italic: 'invisível',
       spec_sample_post: 'para quem só lê CEP.',
+      spec_r1_k: 'DISPLAY & CORPO // BRICOLAGE GROTESQUE 800/400',
+      spec_r1_v: 'Aa Bb Cc — S/N Correio Editorial',
+      spec_r2_k: 'ÊNFASE POÉTICA // INSTRUMENT SERIF ITALIC',
+      spec_r2_v: 'Sem Número · Porte Livre',
+      spec_r3_k: 'METADADOS & SELOS // SPACE MONO 400/700',
       brandbook_cta: 'Ver Brandbook Técnico & 13 SVGs ↗',
 
       sec6_index: '06 // ARQUIVO DE EDIÇÕES',
@@ -106,6 +158,7 @@
       footer_title: 'Sem Número',
       footer_sub: 'Laboratório autoral de mídia com IA e direção editorial por André Carvalho.',
       footer_col_sn: 'Projeto S/N',
+      footer_brandbook: 'Brandbook Oficial 07 ↗',
       footer_col_site: 'andrecarvalhodev.com.br',
       footer_home: 'Início do Portfólio',
       footer_work: 'Todos os Projetos',
@@ -118,7 +171,8 @@
     en: {
       page_title: 'S/N — Sem Número · AI Media Lab | André Carvalho',
       meta_desc: 'S/N (Sem Número): an independent AI-powered editorial media studio and art-direction lab by André Carvalho.',
-      back_portfolio: '← andrecarvalhodev.com.br',
+      back_portfolio_full: '← andrecarvalhodev.com.br',
+      back_portfolio_short: '← Portfolio',
       nav_manifesto: 'Manifesto',
       nav_format: 'The Format',
       nav_motion: 'Motion',
@@ -146,18 +200,23 @@
 
       sec2_index: '02 // MANIFESTO & PIPELINE',
       sec2_note: 'AI AS CAMERA • CURATION AS VOICE',
-      sec2_h2_pre: 'Open themes. A',
-      sec2_h2_italic: 'non-negotiable',
+      sec2_h2_pre: 'Open themes. An',
+      sec2_h2_italic: 'uncompromising',
+      sec2_h2_post: ' aesthetic.',
       sec2_p1: 'Most AI media projects suffer from the same symptom: every post looks like it came from a different planet. Sem Número starts from the opposite rule — topics can roam from a skipped elevator floor to a roadside milestone, while the tactile visual world stays tightly locked.',
       sec2_p2: 'Instead of hiding the craft, every issue treats publishing like an underground postal dispatch: cotton paper, warm charcoal, analog film grain, and a single terracotta accent.',
       sec2_quote: '“Where ideas live when they refuse a street number — yet never refuse art direction.”',
       sec2_cite: 'Manifesto 00 // @semnumero.ed',
+      pipe_1_n: '01 // BRIEF',
       pipe_1_t: 'Raw Idea',
       pipe_1_d: 'An absurd question or everyday detail becomes the issue brief and recurring physical subject.',
+      pipe_2_n: '02 // LOCK',
       pipe_2_t: 'Script & Style Lock',
       pipe_2_d: 'Locked prompts enforcing practical lighting, 35mm grain, and one terracotta physical detail.',
+      pipe_3_n: '03 // AI CAMERA',
       pipe_3_t: 'AI Generation (Flow)',
       pipe_3_d: '9:16 clips generated in Google Flow (Veo) paired with clean visual plates built for mobile reading.',
+      pipe_4_n: '04 // CUT',
       pipe_4_t: '35mm Cut & S/N Stamp',
       pipe_4_d: 'Transparent intro micro-stamp, film grading, and official perforated postal outro bumper.',
 
@@ -168,18 +227,47 @@
       ed01_title: 'ADDRESS S/N DOSSIER: Where things live beyond postal codes',
       ed01_desc: 'A visual investigation into highway signs marked “S/N”, elevators skipping the 13th floor, unnumbered promo records, and the quiet freedom of living off the official register.',
       ed01_pill: 'INAUGURAL THEME',
-      tab_col1: '01 · Reel 9:16',
+      tab_col1: '01 · Reel',
       tab_col2: '02 · Illustrated',
       tab_col3: '03 · Essay',
       col1_pill: 'COLUMN 01 // REEL',
       col1_title: 'Short Film + Micro-Stamp',
       col1_desc: 'Scene 1 starts alive at 0.0s to protect retention: the transparent micro-stamp overlays at 0.14s (1.4s total) and the postal bumper closes the final 2.4s.',
+      col1_cta: 'Watch player ↓',
       col2_pill: 'COLUMN 02 // ILLUSTRATED',
       col2_title: 'Hero Art + Postal Frame',
       col2_desc: 'Alternating between full-bleed stamped scenes and perforated postal frames for dry, ironic spec sheets.',
+      col2_s1_top: 'MODE A • FULL-BLEED',
+      col2_s1_title: 'The highway milestone pointing nowhere at all.',
+      col2_s1_desc: 'Artwork generated with Style Lock 35mm + native terracotta detail in the shot.',
+      col2_s1_foot: 'ED. 01 // COVER',
+      col2_s2_top: 'MODE B • POSTAL FRAME',
+      col2_s2_kicker: 'IRONIC SPEC SHEET',
+      col2_s2_title: 'Object: S/N Button',
+      col2_s2_desc: 'Installed between the 12th and 14th floor. Missing from city hall blueprints, yet glowing terracotta-amber every Tuesday.',
+      col2_s2_foot_l: 'CLANDESTINE POST',
+      col2_s2_foot_r: 'POSTAGE: FREE',
+      col2_s3_top: 'CLOSING // PROMPT',
+      col2_s3_q_pre: '“Which spot in your city deserves an ',
+      col2_s3_q_end: ' sign?”',
+      col2_s3_foot: 'CULT ARCHIVE',
       col3_pill: 'COLUMN 03 // ESSAY',
       col3_title: 'Micro-Essay in Paper & Charcoal',
       col3_desc: 'Clean reading on Cotton Paper (#F2EDE4) punctuated by the signature Slide 04 dark break (#141312) for the turning point.',
+      col3_s1_top: 'SLIDE 01 • PAPER COVER',
+      col3_s1_pill: 'ESSAY 01',
+      col3_s1_title: 'The quiet peace of existing off the official register.',
+      col3_s1_desc: 'Why everything numbered feels settled — while everything marked “S/N” still keeps a story.',
+      col3_s1_foot: 'SWIPE TO READ →',
+      col3_s2_top: 'SLIDE 04 • DARK BREAK',
+      col3_s2_q_pre: '“To number something is to tame ',
+      col3_s2_q_hi: 'chance',
+      col3_s2_q_post: ' before even meeting it.”',
+      col3_s3_top: 'SLIDE 07 • SYNTHESIS',
+      col3_s3_t1: '01. No fixed ZIP',
+      col3_s3_d1: 'Open-ended topics without turning into a generic trivia feed.',
+      col3_s3_t2: '02. One direction',
+      col3_s3_d2: 'Same paper, same charcoal, same postal stamp on every dispatch.',
       prev_btn: '← Prev',
       next_btn: 'Next →',
 
@@ -197,12 +285,29 @@
       sec5_h2_pre: 'Palette, type &',
       sec5_h2_italic: 'vector marks',
       sec5_copy_hint: 'Click any swatch below to copy its HEX code.',
+      swatch_copy: 'COPY',
+      swatch_structure: 'STRUCTURE',
+      sw1_name: 'Cotton Paper',
+      sw1_desc: 'Light canvas, essay reading & postal frames.',
+      sw2_name: 'Warm Charcoal',
+      sw2_desc: 'Cinema base, dark break slides & dark seal.',
+      sw3_name: 'Graphite',
+      sw3_desc: 'Long-form body copy & secondary surfaces.',
+      sw4_name: 'Sand / Taupe',
+      sw4_desc: '1px hairlines, perforations, grids & metadata.',
+      sw5_name: 'Editorial Terracotta',
+      sw5_desc: 'Single accent: stamps, / slash & poetic highlights.',
       spec_label: 'LIVE TYPOGRAPHY SPECIMEN',
       spec_paper: 'Paper Surface',
       spec_charcoal: 'Charcoal Surface',
       spec_sample_pre: 'The address is',
       spec_sample_italic: 'invisible',
       spec_sample_post: 'to anyone reading only ZIP codes.',
+      spec_r1_k: 'DISPLAY & BODY // BRICOLAGE GROTESQUE 800/400',
+      spec_r1_v: 'Aa Bb Cc — S/N Editorial Dispatch',
+      spec_r2_k: 'POETIC EMPHASIS // INSTRUMENT SERIF ITALIC',
+      spec_r2_v: 'Sem Número · Postage Free',
+      spec_r3_k: 'METADATA & STAMPS // SPACE MONO 400/700',
       brandbook_cta: 'Open Technical Brandbook & 13 SVGs ↗',
 
       sec6_index: '06 // ISSUES ARCHIVE',
@@ -213,6 +318,7 @@
       footer_title: 'Sem Número',
       footer_sub: 'Authored AI media studio & editorial art direction by André Carvalho.',
       footer_col_sn: 'S/N Project',
+      footer_brandbook: 'Official Brandbook 07 ↗',
       footer_col_site: 'andrecarvalhodev.com.br',
       footer_home: 'Portfolio Home',
       footer_work: 'All Projects',
@@ -408,7 +514,6 @@
       show(0);
     });
 
-    // Mobile 3-column tab selector
     const tabs = document.querySelectorAll('[data-col-tab]');
     const cols = document.querySelectorAll('[data-col-panel]');
     tabs.forEach(function (tab) {
@@ -510,7 +615,6 @@
   function initPaletteCopy() {
     document.querySelectorAll('[data-copy-hex]').forEach(function (card) {
       const statusEl = card.querySelector('[data-copy-status]');
-      const defaultText = statusEl ? statusEl.textContent : '';
       card.addEventListener('click', function () {
         const hex = card.getAttribute('data-copy-hex');
         if (!hex) return;
@@ -520,7 +624,7 @@
         if (statusEl) {
           statusEl.textContent = I18N[currentLang].copied;
           setTimeout(function () {
-            statusEl.textContent = defaultText;
+            statusEl.textContent = I18N[currentLang].swatch_copy;
           }, 1300);
         }
       });
@@ -553,7 +657,10 @@
       const cardClass = isUpcoming ? 'sn-edition-card is-upcoming' : 'sn-edition-card';
       const targetAttr = ed.external ? ' target="_blank" rel="noopener noreferrer"' : '';
       const btnClass = isUpcoming ? 'sn-btn is-ghost' : 'sn-btn';
-      const tags = (ed.formats || []).map(function (t) {
+      const fmtList = Array.isArray(ed.formats)
+        ? ed.formats
+        : (ed.formats && (ed.formats[currentLang] || ed.formats.pt)) || [];
+      const tags = fmtList.map(function (t) {
         return `<span class="sn-tag">${t}</span>`;
       }).join('');
 
@@ -574,8 +681,19 @@
     }).join('');
   }
 
+  function revealInOrAboveViewport(els) {
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    els.forEach(function (el) {
+      if (el.classList.contains('is-visible')) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= vh + 80) {
+        el.classList.add('is-visible');
+      }
+    });
+  }
+
   function initReveal() {
-    const els = document.querySelectorAll('.sn-reveal');
+    const els = Array.from(document.querySelectorAll('.sn-reveal'));
     if (!els.length) return;
     if (!('IntersectionObserver' in window)) {
       els.forEach(function (el) { el.classList.add('is-visible'); });
@@ -588,8 +706,14 @@
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12 });
+    }, { threshold: 0.01, rootMargin: '0px 0px -16px 0px' });
+
     els.forEach(function (el) { io.observe(el); });
+    revealInOrAboveViewport(els);
+    window.addEventListener('scroll', function () { revealInOrAboveViewport(els); }, { passive: true });
+    window.addEventListener('hashchange', function () {
+      setTimeout(function () { revealInOrAboveViewport(els); }, 60);
+    });
   }
 
   function initLangSwitch() {
