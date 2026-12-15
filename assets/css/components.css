@@ -375,3 +375,31 @@ body.nav-active .iamigo-callout.is-visible {
    transform: scale(0.84);
    pointer-events: none;
 }
+
+/* --- Item de menu exclusivo S/N (Sem Número) --- */
+.nav-semnumero .btn-text-inner {
+   display: inline-flex !important;
+   align-items: center;
+}
+
+.sn-menu-dot {
+   display: inline-block;
+   width: 0.42em;
+   height: 0.42em;
+   border-radius: 50%;
+   background: #C84B28;
+   margin-right: 0.45em;
+   flex-shrink: 0;
+   transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.nav-semnumero a:hover .sn-menu-dot {
+   transform: scale(1.25);
+   box-shadow: 0 0 0 4px rgba(200, 75, 40, 0.28);
+}
+
+.fixed-nav .nav-semnumero .sn-menu-dot {
+   width: 0.24em;
+   height: 0.24em;
+   margin-right: 0.34em;
+}

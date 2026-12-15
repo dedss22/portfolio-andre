@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220" fill="none">
+  <!-- Carimbo Circular Puro (ideal para Destaques do IG, quina de fotos e marcação física) -->
+  <g transform="translate(110, 110) rotate(-10)">
+    <circle cx="0" cy="0" r="92" stroke="#C84B28" stroke-width="3.5" fill="none"/>
+    <circle cx="0" cy="0" r="78" stroke="#C84B28" stroke-width="1.5" stroke-dasharray="4 5" fill="none"/>
+    <text x="0" y="-28" text-anchor="middle" fill="#C84B28" font-family="'Space Mono', monospace" font-size="13" font-weight="700" letter-spacing="3">ENDEREÇO</text>
+    <text x="0" y="14" text-anchor="middle" fill="#141312" font-family="'Bricolage Grotesque', sans-serif" font-size="42" font-weight="800">S/N</text>
+    <text x="0" y="42" text-anchor="middle" fill="#C84B28" font-family="'Space Mono', monospace" font-size="11" letter-spacing="2">SEM CEP • ED.01</text>
+  </g>
+</svg>

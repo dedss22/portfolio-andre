@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 190" width="360" height="190" fill="none">
+  <!-- Monograma S/N Escultural — Tinta Papel (#F2EDE4) sobre fundo escuro -->
+  <g transform="translate(14, 14)">
+    <path d="M26 50 C26 24, 54 14, 80 14 C104 14, 122 26, 124 46 L94 46 C92 37, 84 34, 75 34 C62 34, 56 40, 56 48 C56 59, 70 62, 92 67 C118 73, 132 86, 132 108 C132 135, 108 148, 76 148 C46 148, 22 133, 20 107 L52 107 C54 120, 65 126, 77 126 C91 126, 99 120, 99 110 C99 99, 86 95, 65 90 C39 84, 26 72, 26 50 Z" fill="#F2EDE4"/>
+    <polygon points="184,4 214,4 146,162 116,162" fill="#C84B28"/>
+    <path d="M198 146 L198 16 L232 16 L278 97 L278 16 L308 16 L308 146 L274 146 L228 65 L228 146 Z" fill="#F2EDE4"/>
+    <circle cx="326" cy="24" r="6" fill="#C84B28"/>
+  </g>
+</svg>
